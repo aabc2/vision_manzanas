@@ -1,0 +1,72 @@
+{
+  "busqueda": "bus40_regiones_ronda1",
+  "fecha": "2026-12-01T13:01:13",
+  "validacion": "validación cruzada, 5 folds sobre train",
+  "pruebas_completas": 33,
+  "pruebas_podadas": 27,
+  "mejor_prueba": 57,
+  "dice_cv": 0.5571819100766684,
+  "dice_por_fold": [
+    0.5384,
+    0.5664,
+    0.5295,
+    0.5821,
+    0.5695
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.01987573324653735,
+    "media_iou": 0.401996144435136,
+    "media_precision": 0.5565615112696463,
+    "media_recall": 0.5888227671336449,
+    "std_dice": 0.16228549844545806,
+    "tiempo_medio_s": 0.24330140097999903
+  },
+  "parametros": {
+    "color": "H",
+    "tolerancia_H": 7.255021525306649,
+    "factor": 1.0602100003165549,
+    "iteraciones": 25,
+    "semillas": "percentil",
+    "percentil": 4.794383305260832,
+    "preprocesado": "P1_gaussiano",
+    "post_apertura": 3,
+    "post_cierre": 0,
+    "post_area": 60
+  },
+  "config": {
+    "preprocesado": [
+      [
+        "gaussiano",
+        {
+          "k": 5
+        }
+      ]
+    ],
+    "modelo": [
+      "crecimiento",
+      {
+        "geometrico": true,
+        "color": "H",
+        "tolerancia": 7.255021525306649,
+        "factor": 1.0602100003165549,
+        "iteraciones": 25,
+        "semillas": "percentil",
+        "percentil": 4.794383305260832
+      }
+    ],
+    "postprocesado": [
+      [
+        "apertura",
+        {
+          "k": 3
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 60
+        }
+      ]
+    ]
+  }
+}

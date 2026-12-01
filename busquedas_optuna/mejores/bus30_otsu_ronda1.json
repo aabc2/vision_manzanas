@@ -1,0 +1,71 @@
+{
+  "busqueda": "bus30_otsu_ronda1",
+  "fecha": "2026-12-01T15:23:06",
+  "validacion": "validación cruzada, 5 folds sobre train",
+  "pruebas_completas": 201,
+  "pruebas_podadas": 99,
+  "mejor_prueba": 276,
+  "dice_cv": 0.524745839042175,
+  "dice_por_fold": [
+    0.5271,
+    0.5518,
+    0.4861,
+    0.5312,
+    0.5275
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.021348482270607698,
+    "media_iou": 0.37292224275052566,
+    "media_precision": 0.6462363088738867,
+    "media_recall": 0.5726909778340249,
+    "std_dice": 0.174499368825733,
+    "tiempo_medio_s": 0.013756416290000288
+  },
+  "parametros": {
+    "canal": "Cr_and_b",
+    "variante": "iterado",
+    "pasos": 2,
+    "preprocesado": "P2_bilateral",
+    "post_apertura": 0,
+    "post_cierre": 5,
+    "post_area": 120
+  },
+  "config": {
+    "preprocesado": [
+      [
+        "bilateral",
+        {
+          "d": 9,
+          "sigma_color": 75,
+          "sigma_espacio": 75
+        }
+      ]
+    ],
+    "modelo": [
+      "otsu_combinado",
+      {
+        "canales": [
+          "Cr",
+          "b"
+        ],
+        "operacion": "and",
+        "variante": "iterado",
+        "pasos": 2
+      }
+    ],
+    "postprocesado": [
+      [
+        "cierre",
+        {
+          "k": 5
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 120
+        }
+      ]
+    ]
+  }
+}
