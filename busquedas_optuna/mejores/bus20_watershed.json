@@ -1,0 +1,76 @@
+{
+  "busqueda": "bus20_watershed",
+  "fecha": "2026-12-08T14:49:44",
+  "validacion": "validación cruzada, 5 folds sobre train",
+  "pruebas_completas": 71,
+  "pruebas_podadas": 29,
+  "mejor_prueba": 88,
+  "dice_cv": 0.5216696774536639,
+  "dice_por_fold": [
+    0.4741,
+    0.5355,
+    0.5306,
+    0.5395,
+    0.5286
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.02406941959281429,
+    "media_iou": 0.3662859655881832,
+    "media_precision": 0.6509910668447368,
+    "media_recall": 0.48996988966177435,
+    "std_dice": 0.1531325428598677,
+    "tiempo_medio_s": 0.010001532890000817
+  },
+  "parametros": {
+    "semillas": "erosion",
+    "umbral_cr": 135,
+    "umbral_b": 170,
+    "operacion": "and",
+    "apertura_k": 1,
+    "dilatacion_k": 5,
+    "iter_dilatacion": 3,
+    "erosion_k": 5,
+    "preprocesado": "P1_gaussiano",
+    "post_apertura": 0,
+    "post_cierre": 7,
+    "post_area": 100
+  },
+  "config": {
+    "preprocesado": [
+      [
+        "gaussiano",
+        {
+          "k": 5
+        }
+      ]
+    ],
+    "modelo": [
+      "watershed",
+      {
+        "umbral_cr": 135,
+        "umbral_b": 170,
+        "operacion": "and",
+        "apertura_k": 1,
+        "dilatacion_k": 5,
+        "iter_dilatacion": 3,
+        "semillas": "erosion",
+        "erosion_k": 5
+      }
+    ],
+    "postprocesado": [
+      [
+        "cierre",
+        {
+          "k": 7
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 100
+        }
+      ]
+    ],
+    "escala": 0.5
+  }
+}
