@@ -13,28 +13,24 @@ Hay dos tipos de método:
    Se registra en ENTRENABLES. `imagenes` y `mascaras` son listas ya
    preprocesadas (y reducidas, si el experimento usa escala < 1).
 
-Un archivo por algoritmo, y cada uno añade aquí solo sus líneas, así no hay
-conflictos en Git:
-    Persona 1: umbral_global.py, watershed.py
-    Persona 2: otsu.py, regiones.py
-    Persona 3: adaptativa.py, kmeans.py
+
 """
 
 from . import adaptativa
 from . import kmeans
 from . import otsu, regiones
+from . import umbral_global, watershed
 
 MODELOS = {
-    # Persona 1: umbralización global y watershed
-    # "umbral_global": umbral_global.umbral_global,
-    # Persona 2: Otsu y crecimiento de regiones
+
     "otsu": otsu.otsu,
     "otsu_combinado": otsu.otsu_combinado,
     "crecimiento": regiones.crecimiento,
-    # Persona 3: umbralización adaptativa y K-means
     "adaptativa": adaptativa.adaptativa,
     "adaptativa_combinada": adaptativa.adaptativa_combinada,
     "kmeans": kmeans.kmeans,
+    "umbral_global": umbral_global.umbral_global,
+    "watershed": watershed.watershed,
 }
 
 ENTRENABLES = {
