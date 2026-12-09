@@ -1,4 +1,4 @@
-"""Umbralización de Otsu (Tema 5) - Persona 2.
+"""Umbralización de Otsu (Tema 5) 
 
 Firma común: metodo(imagen_bgr, **params) -> máscara uint8 (0 fondo, 255 manzana).
 

@@ -1,4 +1,4 @@
-"""Crecimiento de regiones (Tema 5) - Persona 2.
+"""Crecimiento de regiones (Tema 5)
 
 Firma común: metodo(imagen_bgr, **params) -> máscara uint8 (0 fondo, 255 manzana).
 
