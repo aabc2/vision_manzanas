@@ -1,33 +1,40 @@
 {
   "busqueda": "bus10_global",
-  "fecha": "2026-12-08T14:44:26",
-  "validacion": "validación cruzada, 5 folds sobre train",
-  "pruebas_completas": 56,
-  "pruebas_podadas": 44,
-  "mejor_prueba": 55,
-  "dice_cv": 0.5403518020511934,
+  "fecha": "2026-12-09T18:18:13",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "validacion": "Optuna: validación cruzada con 4 folds sobre 80 imágenes de ajuste; la mejor se mide una vez en 20 de validación (fold 4)",
+  "pruebas_completas": 71,
+  "pruebas_podadas": 29,
+  "mejor_prueba": 72,
+  "dice_cv": 0.5276353970822678,
   "dice_por_fold": [
-    0.4953,
-    0.5562,
-    0.543,
-    0.564,
-    0.5433
+    0.4892,
+    0.5453,
+    0.5221,
+    0.554
   ],
   "metricas_cv": {
-    "std_dice_folds": 0.023886044550320167,
-    "media_iou": 0.38426660119822004,
-    "media_precision": 0.6457874134304652,
-    "media_recall": 0.5236384306202939,
-    "std_dice": 0.15415706744930527,
-    "tiempo_medio_s": 0.0096313898399967
+    "std_dice_folds": 0.025067103520214674,
+    "media_iou": 0.387573471512024,
+    "media_precision": 0.5776601420534468,
+    "media_recall": 0.5276152704887911,
+    "std_dice": 0.2260164568454661,
+    "tiempo_medio_s": 0.00858181973749197
+  },
+  "dice_val": 0.5279380038927207,
+  "metricas_val": {
+    "std_dice": 0.21990001589241998,
+    "media_iou": 0.3864351357909962,
+    "media_precision": 0.5696514474160544,
+    "media_recall": 0.5359326249981102
   },
   "parametros": {
     "modalidad": "Cr_b_and",
-    "minimo": 135,
-    "minimo2": 170,
+    "minimo": 130,
+    "minimo2": 175,
     "preprocesado": "P2_bilateral",
-    "post_apertura": 7,
-    "post_cierre": 5,
+    "post_apertura": 5,
+    "post_cierre": 3,
     "post_area": 180
   },
   "config": {
@@ -45,9 +52,9 @@
       "umbral_global",
       {
         "canal": "Cr",
-        "minimo": 135,
+        "minimo": 130,
         "canal2": "b",
-        "minimo2": 170,
+        "minimo2": 175,
         "operacion": "and"
       }
     ],
@@ -55,13 +62,13 @@
       [
         "apertura",
         {
-          "k": 7
+          "k": 5
         }
       ],
       [
         "cierre",
         {
-          "k": 5
+          "k": 3
         }
       ],
       [

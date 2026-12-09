@@ -1,43 +1,36 @@
 {
   "nombre": "bus20_watershed_mejor",
-  "descripcion": "Mejor configuración de Optuna (71 pruebas, Dice validación cruzada 0.522)",
+  "descripcion": "Mejor configuración de Optuna (78 pruebas, Dice ajuste 0.528, validación 0.534)",
   "conjunto": "test",
-  "protocolo": "cv5_train+test",
-  "fecha": "2026-12-08T14:53:52",
-  "preprocesado": "gaussiano(k=5)",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "fecha": "2026-12-09T18:21:53",
+  "preprocesado": "sin preprocesado",
   "modelo": "watershed",
   "parametros_modelo": {
     "umbral_cr": 135,
     "umbral_b": 170,
     "operacion": "and",
-    "apertura_k": 1,
+    "apertura_k": 3,
     "dilatacion_k": 5,
     "iter_dilatacion": 3,
     "semillas": "erosion",
-    "erosion_k": 5
+    "erosion_k": 3
   },
-  "postprocesado": "cierre(k=7) + filtrar_area(minima=100)",
+  "postprocesado": "cierre(k=7) + filtrar_area(minima=140)",
   "escala": 0.5,
   "config": {
-    "preprocesado": [
-      [
-        "gaussiano",
-        {
-          "k": 5
-        }
-      ]
-    ],
+    "preprocesado": [],
     "modelo": [
       "watershed",
       {
         "umbral_cr": 135,
         "umbral_b": 170,
         "operacion": "and",
-        "apertura_k": 1,
+        "apertura_k": 3,
         "dilatacion_k": 5,
         "iter_dilatacion": 3,
         "semillas": "erosion",
-        "erosion_k": 5
+        "erosion_k": 3
       }
     ],
     "postprocesado": [
@@ -50,38 +43,38 @@
       [
         "filtrar_area",
         {
-          "minima": 100
+          "minima": 140
         }
       ]
     ],
     "escala": 0.5,
     "nombre": "bus20_watershed_mejor",
-    "descripcion": "Mejor configuración de Optuna (71 pruebas, Dice validación cruzada 0.522)"
+    "descripcion": "Mejor configuración de Optuna (78 pruebas, Dice ajuste 0.528, validación 0.534)"
   },
   "resumen": {
     "n_imagenes": 30,
-    "media_exactitud": 0.9747914858217593,
-    "std_exactitud": 0.007627798102115966,
-    "media_precision": 0.47204683547846843,
-    "std_precision": 0.43655819586848754,
-    "media_recall": 0.20340855137375954,
-    "std_recall": 0.2172961825062353,
-    "media_especificidad": 0.9954359726421447,
-    "std_especificidad": 0.0056619972302478574,
-    "media_fpr": 0.004564027357855213,
-    "std_fpr": 0.005661997230247858,
-    "media_iou": 0.1497447036845087,
-    "std_iou": 0.2008727657087661,
-    "media_dice": 0.21189580616456977,
-    "std_dice": 0.2782425670181822,
-    "global_exactitud": 0.9747914858217592,
-    "global_precision": 0.577811976613432,
-    "global_recall": 0.22898351315474155,
-    "global_especificidad": 0.9953810460465933,
-    "global_fpr": 0.0046189539534066725,
-    "global_iou": 0.1961633035310617,
-    "global_dice": 0.3279874962757839,
-    "tiempo_medio_s": 0.010459999999999999,
+    "media_exactitud": 0.9747781394675925,
+    "std_exactitud": 0.007391092556242082,
+    "media_precision": 0.4948566404938507,
+    "std_precision": 0.43012670186938995,
+    "media_recall": 0.2238509812309907,
+    "std_recall": 0.241869525168253,
+    "media_especificidad": 0.9947031187809926,
+    "std_especificidad": 0.0060421957858668865,
+    "media_fpr": 0.005296881219007473,
+    "std_fpr": 0.00604219578586689,
+    "media_iou": 0.1601905706298295,
+    "std_iou": 0.21514233196837365,
+    "media_dice": 0.2220585689238373,
+    "std_dice": 0.2918218607144533,
+    "global_exactitud": 0.9747781394675926,
+    "global_precision": 0.5681627265090604,
+    "global_recall": 0.2549631516450495,
+    "global_especificidad": 0.9946501099823506,
+    "global_fpr": 0.005349890017649359,
+    "global_iou": 0.2135750647897744,
+    "global_dice": 0.35197668605159027,
+    "tiempo_medio_s": 0.009269999999999999,
     "tiempo_entrenamiento_s": 0.0
   }
 }

@@ -1,60 +1,60 @@
 {
   "busqueda": "bus20_watershed",
-  "fecha": "2026-12-08T14:49:44",
-  "validacion": "validación cruzada, 5 folds sobre train",
-  "pruebas_completas": 71,
-  "pruebas_podadas": 29,
-  "mejor_prueba": 88,
-  "dice_cv": 0.5216696774536639,
+  "fecha": "2026-12-09T18:19:52",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "validacion": "Optuna: validación cruzada con 4 folds sobre 80 imágenes de ajuste; la mejor se mide una vez en 20 de validación (fold 4)",
+  "pruebas_completas": 78,
+  "pruebas_podadas": 22,
+  "mejor_prueba": 96,
+  "dice_cv": 0.5278836438030575,
   "dice_por_fold": [
-    0.4741,
-    0.5355,
-    0.5306,
-    0.5395,
-    0.5286
+    0.4873,
+    0.5412,
+    0.5287,
+    0.5544
   ],
   "metricas_cv": {
-    "std_dice_folds": 0.02406941959281429,
-    "media_iou": 0.3662859655881832,
-    "media_precision": 0.6509910668447368,
-    "media_recall": 0.48996988966177435,
-    "std_dice": 0.1531325428598677,
-    "tiempo_medio_s": 0.010001532890000817
+    "std_dice_folds": 0.025146958441138047,
+    "media_iou": 0.373055553406314,
+    "media_precision": 0.6256995179505545,
+    "media_recall": 0.5260010721979345,
+    "std_dice": 0.15793753923202766,
+    "tiempo_medio_s": 0.010960543537521517
+  },
+  "dice_val": 0.5335774233273871,
+  "metricas_val": {
+    "std_dice": 0.1684291574409027,
+    "media_iou": 0.3806100660236294,
+    "media_precision": 0.612924950098821,
+    "media_recall": 0.5408464365317048
   },
   "parametros": {
     "semillas": "erosion",
     "umbral_cr": 135,
     "umbral_b": 170,
     "operacion": "and",
-    "apertura_k": 1,
+    "apertura_k": 3,
     "dilatacion_k": 5,
     "iter_dilatacion": 3,
-    "erosion_k": 5,
-    "preprocesado": "P1_gaussiano",
+    "erosion_k": 3,
+    "preprocesado": "P0_sin",
     "post_apertura": 0,
     "post_cierre": 7,
-    "post_area": 100
+    "post_area": 140
   },
   "config": {
-    "preprocesado": [
-      [
-        "gaussiano",
-        {
-          "k": 5
-        }
-      ]
-    ],
+    "preprocesado": [],
     "modelo": [
       "watershed",
       {
         "umbral_cr": 135,
         "umbral_b": 170,
         "operacion": "and",
-        "apertura_k": 1,
+        "apertura_k": 3,
         "dilatacion_k": 5,
         "iter_dilatacion": 3,
         "semillas": "erosion",
-        "erosion_k": 5
+        "erosion_k": 3
       }
     ],
     "postprocesado": [
@@ -67,7 +67,7 @@
       [
         "filtrar_area",
         {
-          "minima": 100
+          "minima": 140
         }
       ]
     ],
