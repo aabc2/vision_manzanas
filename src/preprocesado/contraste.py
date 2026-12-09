@@ -1,10 +1,10 @@
 """Corrección de iluminación y contraste (Tema 3: transformaciones de intensidad;
 Tema 6: histograma, ecualización y CLAHE; Práctica 2).
 
-IMPORTANTE: todos estos pasos modifican SOLO la luminancia (canal L de Lab) y
+Todos estos pasos modifican solo la luminancia (canal L de Lab) y
 dejan intactos los canales de color a y b. Si se ecualizaran B, G y R por
 separado, cada canal se estiraría de forma distinta y cambiaría el tono de la
-imagen, que es justo la información que necesitamos para encontrar las
+imagen, que es lo que se necesita para encontrar las
 manzanas.
 """
 

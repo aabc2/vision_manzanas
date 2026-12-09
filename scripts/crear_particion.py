@@ -1,13 +1,12 @@
 """Crea los 5 folds fijos de train y los guarda en src/particion.json.
 
-Solo se ejecuta UNA vez y el archivo se sube a git, para que todos usemos los
-mismos folds. Si cada uno los generara por su cuenta, las comparaciones no valdrían.
+
 
 Uso:
     uv run python scripts/crear_particion.py
     uv run python scripts/crear_particion.py --k 5 --semilla 42
 
-El test (data/test) no se reparte, es solo para el resultado final.
+El test (data/test) no se reparte, se utiliza solo para el resultado final.
 """
 
 import argparse

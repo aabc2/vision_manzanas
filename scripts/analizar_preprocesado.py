@@ -1,4 +1,4 @@
-"""Análisis del preprocesado: saca las figuras y tablas para la memoria.
+"""Análisis del preprocesado: saca las figuras y tablas de los resultados.
 
 Uso:
     uv run python scripts/analizar_preprocesado.py
@@ -12,7 +12,7 @@ Guarda en resultados/preprocesado/:
 
 Razón de Fisher = (media_manzana - media_fondo)^2 / (var_manzana + var_fondo).
 Cuanto más alta, más fácil separar manzana y fondo con un umbral en ese canal.
-Ojo con H: el rojo está en 0 y en 179, así que su media engaña con las manzanas rojas.
+H: el rojo está en 0 y en 179, así que su media engaña con las manzanas rojas.
 """
 
 import argparse

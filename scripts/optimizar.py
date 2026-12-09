@@ -3,8 +3,7 @@
 Protocolo: Optuna busca con las 80 imágenes de ajuste (4 folds), la mejor se mide
 una vez en las 20 de validación al guardar, y al final, también una sola vez, en test.
 
-Cada busquedas_optuna/busXX_*.py define espacio(trial). Numeración:
-persona 1 bus10-29, persona 2 bus30-49, persona 3 bus50-69.
+Cada busquedas_optuna/busXX_*.py define espacio(trial). 
 
 Uso:
     uv run python scripts/optimizar.py --listar                 # búsquedas que hay

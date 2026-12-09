@@ -12,7 +12,7 @@ Uso:
     uv run python scripts/ejecutar.py exp01 --conjunto train   # validación cruzada en train
     uv run python scripts/ejecutar.py --listar            # ver qué experimentos hay
 
-Numeración: persona 1 exp10-29, persona 2 exp30-49, persona 3 exp50-69.
+
 """
 
 import argparse

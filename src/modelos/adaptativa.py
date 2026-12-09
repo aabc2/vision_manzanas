@@ -1,4 +1,4 @@
-"""Umbralización adaptativa (Tema 5) - Persona 3.
+"""Umbralización adaptativa (Tema 5) 
 
 Firma común: metodo(imagen_bgr, **params) -> máscara uint8 (0 fondo, 255 manzana).
 

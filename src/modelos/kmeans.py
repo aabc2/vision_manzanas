@@ -1,4 +1,4 @@
-"""K-means (Tema 5, segmentación basada en agrupaciones) - Persona 3.
+"""K-means (Tema 5, segmentación basada en agrupaciones) 
 
 Firma común: metodo(imagen_bgr, **params) -> máscara uint8 (0 fondo, 255 manzana).
 

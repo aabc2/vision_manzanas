@@ -1,6 +1,6 @@
 """Segmentación Watershed con marcadores generados automáticamente.
 
-Las máscaras de referencia se usan SOLO en la evaluación externa, nunca aquí.
+Las máscaras de referencia se usan solo en la evaluación externa.
 La máscara candidata viene de criterios cromáticos; la separación de regiones
 se obtiene con marcadores y cv.watershed (Tema 5).
 """
