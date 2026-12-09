@@ -1,6 +1,6 @@
 """Junta los resultados de los experimentos en una tabla y saca gráficas de comparación.
 
-Uso (desde la raíz):
+Uso:
     uv run python scripts/resumen.py                  # todos los experimentos
     uv run python scripts/resumen.py --filtro exp01   # solo los que contengan "exp01"
     uv run python scripts/resumen.py --orden iou      # ordenar por otra métrica
@@ -10,7 +10,7 @@ Uso (desde la raíz):
 
 Genera resultados/resumen.csv y resultados/figuras_memoria/comparativa_<métrica>.png.
 Las métricas son la media por imagen ± desviación. En train y ajuste se añade la
-desviación del Dice entre folds (cuanto más pequeña, más estable).
+desviación del Dice entre folds.
 
 Con --busquedas se genera resultados/tabla_busquedas.csv, con una fila por búsqueda.
 Por defecto solo salen los resultados del protocolo actual.

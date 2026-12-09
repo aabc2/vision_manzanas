@@ -1,6 +1,6 @@
 """Análisis del preprocesado: saca las figuras y tablas para la memoria.
 
-Uso (desde la raíz):
+Uso:
     uv run python scripts/analizar_preprocesado.py
     uv run python scripts/analizar_preprocesado.py --imagen img_094
 

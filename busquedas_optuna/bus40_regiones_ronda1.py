@@ -1,12 +1,12 @@
-"""Búsqueda de crecimiento de regiones con Optuna (ronda 1).
+"""Búsqueda de crecimiento de regiones con Optuna.
 
 Rangos sacados de los experimentos a mano (exp40):
     - criterio geométrico siempre activado, sin él el crecimiento se escapa al fondo.
     - color: H (el mejor), ab o Crb. Cada uno tiene su rango de tolerancia.
     - factor del círculo envolvente de 1.0 a 1.3.
-    - semillas de Otsu (iterado, Cr AND b) o por percentil.
+    - semillas de Otsu o por percentil.
 
-Es bastante más lento que Otsu (~0.3 s por imagen).
+Es bastante más lento que Otsu (0.3 s por imagen).
 
 Uso:
     uv run python scripts/optimizar.py bus40 --pruebas 60

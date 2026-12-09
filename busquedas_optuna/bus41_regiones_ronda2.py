@@ -1,12 +1,10 @@
 """Búsqueda de crecimiento de regiones, ronda 2 (rangos más estrechos según bus40).
 
-Lo que vimos en la ronda 1:
-    - H es claramente el mejor color, así que se deja fijo.
+Lo que vi en la ronda 1:
+    - H es el mejor color, así que se deja fijo.
     - factor > 1.15 empeora -> rango 1.0-1.15
     - iteraciones < 20 empeora; de 20 a 40 da igual
-    - percentil < 3 deja pocas semillas -> rango 3.5-7.5
     - tolerancia de H más o menos igual entre 2.5 y 7.5
-    - las semillas de Otsu con H casi no se probaron, ahora Optuna puede compararlas bien
 
 Uso:
     uv run python scripts/optimizar.py bus41 --pruebas 60 --nuevo

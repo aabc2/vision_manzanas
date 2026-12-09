@@ -3,7 +3,7 @@
 Cada experimentos/expXX_*.py define EXPERIMENTOS (lista) o EXPERIMENTO (uno solo).
 El formato de cada experimento está explicado en src/evaluacion.py.
 
-Uso (desde la raíz):
+Uso:
     uv run python scripts/ejecutar.py exp01               # todos los de exp01_*.py
     uv run python scripts/ejecutar.py exp01 exp20         # varios archivos
     uv run python scripts/ejecutar.py exp01 --filtro P2   # solo los que tengan "P2" en el nombre

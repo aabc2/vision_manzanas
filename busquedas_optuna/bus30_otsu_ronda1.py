@@ -1,6 +1,5 @@
 """Búsqueda de Otsu con Optuna.
 
-Optuna ajusta a la vez preprocesado, modelo y postprocesado.
 Rangos sacados de los experimentos a mano (exp30):
     - canal: Cr, b o combinaciones de los dos. Gris, a, S y H se quitan porque salieron peor.
     - variante: clásico, multi-Otsu o iterado. El clásico fue el peor, pero se deja para comprobarlo.

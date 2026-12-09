@@ -6,7 +6,7 @@ una vez en las 20 de validación al guardar, y al final, también una sola vez, 
 Cada busquedas_optuna/busXX_*.py define espacio(trial). Numeración:
 persona 1 bus10-29, persona 2 bus30-49, persona 3 bus50-69.
 
-Uso (desde la raíz):
+Uso:
     uv run python scripts/optimizar.py --listar                 # búsquedas que hay
     uv run python scripts/optimizar.py bus50 --pruebas 150      # buscar
     uv run python scripts/optimizar.py bus50 --pruebas 50       # reanudar con 50 pruebas más
