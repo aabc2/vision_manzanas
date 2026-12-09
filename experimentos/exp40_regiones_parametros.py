@@ -1,18 +1,3 @@
-"""Crecimiento de regiones, fase 1: criterio de color, tolerancia, criterio geométrico y semillas.
-
-Sin preprocesado ni postprocesado, para comparar solo los parámetros del método:
-    - referencia: solo las semillas (iteraciones=0), que equivale a Otsu iterado Cr AND b*.
-    - color H (tono, distancia circular) con tolerancias 2, 3, 5 y 8, sin y con criterio
-      geométrico (círculo envolvente de la semilla x1.0 y x1.15).
-    - color a*b* y Cr/b* con tolerancias 6, 10 y 15, con criterio geométrico x1.0.
-    - semillas por percentil (sin Otsu) para ver cuánto dependen las semillas.
-
-Se ejecuta sobre TRAIN para elegir (sin mirar el test):
-    uv run python scripts/ejecutar.py exp40 --conjunto train --sin-figuras
-    uv run python scripts/resumen.py --conjunto train --filtro exp40
-Las dos mejores configuraciones se copian a exp41_regiones_preprocesado.py.
-"""
-
 GEOMETRIA = {"sin_geo": {"geometrico": False}, "geo100": {"geometrico": True, "factor": 1.0},
              "geo115": {"geometrico": True, "factor": 1.15}}
 

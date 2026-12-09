@@ -1,23 +1,3 @@
-"""Umbralización adaptativa, fase 1: canal, método, tamaño de bloque y C.
-
-Sin preprocesado ni postprocesado, para comparar solo los parámetros del método:
-    - línea base: canal gris (el peor canal según el análisis de Otsu).
-    - canales: Cr (manzanas rojas), b* (amarillas) y las dos combinaciones
-      Cr AND b* (más precisión) y Cr OR b* (más recall).
-    - métodos: media y Gaussiana (cv.adaptiveThreshold).
-    - bloque: 51, 101, 201 y 301 píxeles. Tiene que ser mayor que una manzana,
-      o el centro de la manzana se compara consigo mismo y sale hueco.
-    - C: -5, -10 y -20. Negativo: el píxel tiene que superar la media de su
-      vecindad en |C| niveles; con C >= 0 se marcaría la mitad del fondo uniforme.
-    - Niblack (umbral = media + k * desviación - C) en Cr AND b* y Cr OR b*,
-      con C = -5 fijo y k = 0.2, 0.5 y 1.0.
-
-Se ejecuta sobre TRAIN para elegir (sin mirar el test):
-    uv run python scripts/ejecutar.py exp50 --conjunto train --sin-figuras
-    uv run python scripts/resumen.py --conjunto train --filtro exp50
-Las dos mejores configuraciones se copian a exp51_adaptativa_preprocesado.py.
-"""
-
 CANALES = {
     "Cr": ("adaptativa", {"canal": "Cr"}),
     "b": ("adaptativa", {"canal": "b"}),

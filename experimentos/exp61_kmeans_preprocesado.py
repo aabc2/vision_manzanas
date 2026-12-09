@@ -1,17 +1,3 @@
-"""K-means, fase 2: efecto del preprocesado.
-
-Las dos mejores configuraciones de exp60 (elegidas sobre TRAIN), que además son
-las dos estrategias de selección distintas:
-    - un clúster:     Cr_b, K = 7,  max_suma             (Dice train 0.596)
-    - varios clústeres: Cr_b, K = 12, relativa, margen 30 (Dice train 0.588)
-se prueban con los cuatro preprocesados comunes P0-P3.
-
-Ejecutar:
-    uv run python scripts/ejecutar.py exp61 --conjunto train --sin-figuras
-    uv run python scripts/resumen.py --conjunto train --filtro exp61
-La mejor combinación se copia a exp62_kmeans_postprocesado.py.
-"""
-
 from src.preprocesado.variantes import PREPROCESADOS
 
 MEJORES = {

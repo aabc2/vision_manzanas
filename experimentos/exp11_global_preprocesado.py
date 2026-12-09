@@ -1,6 +1,3 @@
-
-"""Fase 2: comparar preprocesamientos de umbralización global."""
-
 from src.preprocesado.variantes import PREPROCESADOS
 
 # Dos mejores configuraciones obtenidas en exp10

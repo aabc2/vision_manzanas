@@ -1,5 +1,3 @@
-"""Fase 3: reemplazar MEJOR_MODELO y MEJOR_PRE por los ganadores de exp21."""
-
 from src.preprocesado.variantes import PREPROCESADOS
 
 

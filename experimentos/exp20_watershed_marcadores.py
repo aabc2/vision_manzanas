@@ -1,5 +1,3 @@
-"""Fase 1: semillas de Watershed y umbrales cromáticos, sin filtros externos."""
-
 EXPERIMENTOS = []
 for cr, b in ((140, 145), (150, 150), (160, 160)):
     for distancia in (0.25, 0.40, 0.55):

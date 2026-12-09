@@ -1,23 +1,3 @@
-"""Umbralización adaptativa, fase 3: efecto del postprocesado.
-
-La mejor combinación de modelo + preprocesado de exp51 (elegida sobre TRAIN):
-    media, Cr OR b*, bloque 301, C = -30, con P2_bilateral (Dice train 0.548)
-se prueba con varios postprocesados.
-
-Los cuatro primeros son los mismos que en Otsu (exp32), para poder comparar
-los dos métodos en igualdad de condiciones. Los dos últimos prueban un
-elemento estructurante mayor (7) y un área mínima mayor (200), porque la
-umbralización adaptativa con OR deja manchas sueltas en zonas con textura.
-
-Ejecutar:
-    uv run python scripts/ejecutar.py exp52 --conjunto train --sin-figuras
-    uv run python scripts/resumen.py --conjunto train --filtro exp52
-
-Cuando las tres fases estén decididas, la evaluación final es sobre TEST:
-    uv run python scripts/ejecutar.py exp50 exp51 exp52
-    uv run python scripts/resumen.py --filtro exp5
-"""
-
 from src.preprocesado.variantes import PREPROCESADOS
 
 MODELO = ("adaptativa_combinada", {

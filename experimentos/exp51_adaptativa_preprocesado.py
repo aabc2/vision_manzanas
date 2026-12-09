@@ -1,18 +1,3 @@
-"""Umbralización adaptativa, fase 2: efecto del preprocesado.
-
-Las dos mejores configuraciones de exp50 (elegidas sobre TRAIN) se prueban con
-los cuatro preprocesados comunes P0-P3. Se lleva la mejor de cada estrategia,
-en vez de las dos primeras de la tabla, porque esas dos solo se diferencian en
-el tamaño de bloque (301 frente a 201, Dice 0.535 frente a 0.528):
-    - OR:  media, Cr OR b*, bloque 301, C = -30          (Dice train 0.535)
-    - AND: Niblack, Cr AND b*, bloque 401, k = 0.5, C = -5 (Dice train 0.493)
-
-Ejecutar:
-    uv run python scripts/ejecutar.py exp51 --conjunto train --sin-figuras
-    uv run python scripts/resumen.py --conjunto train --filtro exp51
-La mejor combinación se copia a exp52_adaptativa_postprocesado.py.
-"""
-
 from src.preprocesado.variantes import PREPROCESADOS
 
 MEJORES = {
