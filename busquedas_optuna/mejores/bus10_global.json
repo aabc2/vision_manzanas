@@ -1,0 +1,76 @@
+{
+  "busqueda": "bus10_global",
+  "fecha": "2026-12-08T14:44:26",
+  "validacion": "validación cruzada, 5 folds sobre train",
+  "pruebas_completas": 56,
+  "pruebas_podadas": 44,
+  "mejor_prueba": 55,
+  "dice_cv": 0.5403518020511934,
+  "dice_por_fold": [
+    0.4953,
+    0.5562,
+    0.543,
+    0.564,
+    0.5433
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.023886044550320167,
+    "media_iou": 0.38426660119822004,
+    "media_precision": 0.6457874134304652,
+    "media_recall": 0.5236384306202939,
+    "std_dice": 0.15415706744930527,
+    "tiempo_medio_s": 0.0096313898399967
+  },
+  "parametros": {
+    "modalidad": "Cr_b_and",
+    "minimo": 135,
+    "minimo2": 170,
+    "preprocesado": "P2_bilateral",
+    "post_apertura": 7,
+    "post_cierre": 5,
+    "post_area": 180
+  },
+  "config": {
+    "preprocesado": [
+      [
+        "bilateral",
+        {
+          "d": 9,
+          "sigma_color": 75,
+          "sigma_espacio": 75
+        }
+      ]
+    ],
+    "modelo": [
+      "umbral_global",
+      {
+        "canal": "Cr",
+        "minimo": 135,
+        "canal2": "b",
+        "minimo2": 170,
+        "operacion": "and"
+      }
+    ],
+    "postprocesado": [
+      [
+        "apertura",
+        {
+          "k": 7
+        }
+      ],
+      [
+        "cierre",
+        {
+          "k": 5
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 180
+        }
+      ]
+    ],
+    "escala": 1.0
+  }
+}
