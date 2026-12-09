@@ -1,13 +1,9 @@
-"""Postprocesado de la máscara predicha (Tema 3: morfología; Tema 5: componentes conectadas).
+"""Postprocesado de la máscara predicha: morfología (Tema 3) y componentes conectadas (Tema 5).
 
-Base mínima para que el pipeline funcione. La persona B lo amplía (por ejemplo,
-con la separación de manzanas pegadas mediante transformada de distancia y
-watershed) manteniendo el mismo contrato:
+Todos los pasos reciben y devuelven una máscara uint8 0/255 del mismo tamaño,
+así se pueden encadenar en cualquier orden.
 
-    paso(mascara, **params) -> mascara
-    con mascara uint8 de valores 0 / 255, y el mismo tamaño a la entrada y a la salida.
-
-Uso:
+Ejemplo:
     from src.postprocesado import aplicar
     limpia = aplicar(mascara, [("apertura", {"k": 5}), ("filtrar_area", {"minima": 100})])
 """
@@ -31,17 +27,17 @@ def _elemento(k, forma):
 
 
 def apertura(mascara, k=5, forma="elipse"):
-    """Erosión + dilatación: elimina manchas pequeñas sin encoger lo que queda."""
+    """Erosión y luego dilatación: quita puntos sueltos pequeños."""
     return cv.morphologyEx(mascara, cv.MORPH_OPEN, _elemento(k, forma))
 
 
 def cierre(mascara, k=5, forma="elipse"):
-    """Dilatación + erosión: rellena huecos pequeños y une trozos muy cercanos."""
+    """Dilatación y luego erosión: rellena huecos pequeños dentro de las manzanas."""
     return cv.morphologyEx(mascara, cv.MORPH_CLOSE, _elemento(k, forma))
 
 
 def filtrar_area(mascara, minima=0, maxima=None):
-    """Elimina las componentes conectadas con área fuera de [minima, maxima] píxeles."""
+    """Quita las manchas (componentes conectadas) con área fuera de [minima, maxima]."""
     n, etiquetas, stats, _ = cv.connectedComponentsWithStats(mascara, connectivity=8)
     areas = stats[:, cv.CC_STAT_AREA]
     validas = areas >= minima
@@ -59,7 +55,7 @@ PASOS = {
 
 
 def aplicar(mascara, pasos):
-    """Aplica los pasos en orden y comprueba el contrato tras cada uno."""
+    """Aplica los pasos en orden y comprueba que cada uno devuelve una máscara válida."""
     _comprobar(mascara)
     salida = np.where(mascara > 0, 255, 0).astype(np.uint8)
     for paso in pasos:

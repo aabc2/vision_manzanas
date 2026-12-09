@@ -1,40 +1,26 @@
-"""Búsqueda de hiperparámetros con Optuna (alternativa a la rejilla de experimentos/).
+"""Búsqueda de hiperparámetros con Optuna.
 
-Idea:
-    En la rejilla (experimentos/expXX) se prueban TODAS las combinaciones que
-    escribimos a mano. Optuna prueba combinaciones una a una y elige la
-    siguiente según los resultados anteriores (muestreador TPE): prueba más
-    cerca de lo que salió bien y menos donde salió mal. Así puede buscar en
-    rangos continuos (C entre -50 y 0, bloque entre 51 y 501...) y ajustar a la
-    vez preprocesado, modelo y postprocesado, en vez de fase por fase.
+En los experimentos de experimentos/ probábamos a mano todas las combinaciones.
+Optuna va probando combinaciones y elige la siguiente según cómo fueron las
+anteriores (muestreador TPE), así puede buscar en rangos continuos y ajustar a la
+vez preprocesado, modelo y postprocesado.
 
 Cada búsqueda es un archivo busquedas_optuna/busXX_*.py con una función
-    espacio(trial) -> {"preprocesado": [...], "modelo": (nombre, {params}),
-                       "postprocesado": [...], "escala": 1.0}
-que devuelve un experimento con el mismo formato que src/evaluacion.py.
+espacio(trial) que devuelve un experimento con el mismo formato que src/evaluacion.py.
 El preprocesado y el postprocesado se eligen con sugerir_preprocesado() y
-sugerir_postprocesado(), comunes a todo el grupo, para que todos los métodos
-se comparen con el mismo espacio de búsqueda.
+sugerir_postprocesado(), que son comunes para todo el grupo.
 
-Validación cruzada (lo que pidió el profesor):
-    - Optuna solo ve las 100 imágenes de TRAIN, repartidas en 5 folds fijos
-      (src/particion.json). Cada combinación se evalúa en los 5 folds y su
-      nota es la MEDIA del Dice de los 5 folds. También se guarda la
-      desviación típica entre folds: si es pequeña, la combinación funciona
-      igual de bien con cualquier grupo de imágenes (es estable).
-    - Como estos métodos no aprenden de las imágenes (no se entrenan), en
-      cada fold no hay nada que entrenar: solo se evalúa. Lo que se "ajusta"
-      con los datos son los hiperparámetros, y se eligen con esa media.
-    - El test del profesor (data/test) se usa una sola vez al final, con
-      scripts/optimizar.py <busqueda> --evaluar-test.
-    - Se maximiza el Dice (la exactitud no sirve: el fondo es ~95 %).
+Protocolo:
+    - Optuna solo ve las 80 imágenes de ajuste (4 folds). La nota de cada prueba
+      es la media del Dice de los 4 folds (dice_cv).
+    - Al acabar, la mejor configuración se mide una vez en las 20 de validación
+      (dice_val). Optuna no las ha visto, así que esa nota es más fiable.
+    - El test del profesor se usa solo al final con --evaluar-test.
+    - Se maximiza el Dice (la exactitud no sirve porque el fondo es ~95 %).
 
-Eficiencia:
-    - Las imágenes de train se cargan una sola vez en memoria, y cada
-      preprocesado se calcula una sola vez y se reutiliza (caché).
-    - Poda (MedianPruner): al terminar cada fold se informa del Dice medio de
-      los folds hechos; si una prueba va peor que la mediana de las
-      anteriores en ese punto, se abandona sin evaluar el resto de folds.
+Para que vaya más rápido las imágenes se cargan una vez y cada preprocesado se
+calcula una sola vez. Además, si una prueba va peor que la mediana después de
+algún fold, Optuna la abandona (poda).
 """
 
 import csv
@@ -47,6 +33,7 @@ import numpy as np
 import optuna
 
 from src import datos, metricas, modelos, postprocesado
+from src import evaluacion
 from src.evaluacion import PROTOCOLO, resumen_folds
 from src.preprocesado import aplicar as preprocesar
 from src.preprocesado import describir as describir_pre
@@ -59,21 +46,18 @@ DIR_MEJORES = datos.RAIZ / "busquedas_optuna" / "mejores"
 RUTA_BD = DIR_OPTUNA / "estudios.db"
 
 
-# --------------------------------------------------------------------------- #
-# Espacio de búsqueda común: preprocesado y postprocesado
-# --------------------------------------------------------------------------- #
+# ---- espacio de búsqueda común (preprocesado y postprocesado) ----
 
 def sugerir_preprocesado(trial):
-    """Uno de los preprocesados comunes P0-P3 (nunca escritos a mano)."""
+    """Elige uno de los preprocesados comunes P0-P3."""
     nombre = trial.suggest_categorical("preprocesado", list(PREPROCESADOS))
     return PREPROCESADOS[nombre]
 
 
 def sugerir_postprocesado(trial):
-    """Apertura, cierre y filtro de área opcionales (0 = no se aplica).
+    """Elige apertura, cierre y área mínima (0 = no se aplica).
 
-    Los tamaños del elemento estructurante son impares (3-9) y el área mínima
-    va de 0 a 400 píxeles en pasos de 20.
+    Apertura y cierre con k impar de 3 a 9, área de 0 a 400 px de 20 en 20.
     """
     pasos = []
     k_apertura = trial.suggest_categorical("post_apertura", [0, 3, 5, 7, 9])
@@ -88,18 +72,18 @@ def sugerir_postprocesado(trial):
     return pasos
 
 
-# --------------------------------------------------------------------------- #
-# Evaluación rápida sobre train
-# --------------------------------------------------------------------------- #
+# ---- evaluación con las imágenes en memoria ----
 
 class DatosEnMemoria:
-    """Imágenes y máscaras de un conjunto, cargadas una vez, con caché de preprocesados."""
+    """Imágenes y máscaras de ajuste (80, en 4 folds) cargadas en memoria.
+
+    Las de validación no se cargan aquí para que Optuna no las vea.
+    """
 
     def __init__(self, verbose=True):
         inicio = time.perf_counter()
-        # Ordenadas por fold: primero las del fold 0, luego las del 1... para
-        # poder informar a Optuna al terminar cada fold.
-        self.folds = datos.folds()
+        # ordenadas por fold para poder avisar a Optuna al terminar cada uno
+        self.folds = datos.folds_ajuste()
         self.nombres = [n for f in self.folds for n in f]
         self.fold = [i for i, f in enumerate(self.folds) for _ in f]
         parejas = [datos.cargar_pareja(n) for n in self.nombres]
@@ -107,8 +91,9 @@ class DatosEnMemoria:
         self.mascaras = [p[1] for p in parejas]
         self._cache = {}
         if verbose:
-            print(f"{len(self.nombres)} imágenes de train ({len(self.folds)} folds de "
-                  f"{', '.join(str(len(f)) for f in self.folds)}) cargadas en {time.perf_counter() - inicio:.1f} s")
+            print(f"{len(self.nombres)} imágenes de ajuste ({len(self.folds)} folds de "
+                  f"{', '.join(str(len(f)) for f in self.folds)}) cargadas en {time.perf_counter() - inicio:.1f} s; "
+                  f"las {len(datos.nombres('validacion'))} de validación no se usan en la búsqueda")
 
     def preprocesadas(self, pasos):
         clave = describir_pre(pasos)
@@ -118,12 +103,10 @@ class DatosEnMemoria:
 
 
 def evaluar(config, datos_mem, trial=None):
-    """Métricas de un experimento con validación cruzada sobre las imágenes en memoria.
+    """Evalúa un experimento sobre las imágenes en memoria (validación cruzada).
 
-    Devuelve las medias por imagen (media_dice, media_iou...) y las de los
-    folds (dice_por_fold, media_dice_folds, std_dice_folds).
-    Si se pasa `trial`, al terminar cada fold informa del Dice medio de los
-    folds hechos y lanza optuna.TrialPruned si Optuna decide abandonar.
+    Devuelve las medias por imagen y el Dice de cada fold.
+    Si se pasa trial, al acabar cada fold le pasa el Dice a Optuna por si quiere podar.
     """
     modelo, params = config["modelo"]
     if modelos.es_entrenable(modelo):
@@ -160,12 +143,10 @@ def evaluar(config, datos_mem, trial=None):
     return resumen
 
 
-# --------------------------------------------------------------------------- #
-# Estudio de Optuna
-# --------------------------------------------------------------------------- #
+# ---- estudio de Optuna ----
 
 def crear_estudio(nombre, semilla=0, podar=True, nuevo=False):
-    """Estudio guardado en resultados/optuna/estudios.db (se puede reanudar)."""
+    """Crea o carga el estudio en resultados/optuna/estudios.db (así se puede reanudar)."""
     DIR_OPTUNA.mkdir(parents=True, exist_ok=True)
     almacen = f"sqlite:///{RUTA_BD.as_posix()}"
     if nuevo:
@@ -182,11 +163,11 @@ def crear_estudio(nombre, semilla=0, podar=True, nuevo=False):
         pruner=optuna.pruners.MedianPruner(n_startup_trials=10, n_warmup_steps=1) if podar
         else optuna.pruners.NopPruner(),
     )
-    # Un estudio hecho con la partición antigua (70/30) no se puede continuar con
-    # la validación cruzada: sus notas no son comparables.
+    # un estudio hecho con otro protocolo no se puede continuar (las notas no son comparables)
     if estudio.trials and estudio.user_attrs.get("protocolo") != PROTOCOLO:
         raise RuntimeError(
-            f"el estudio '{nombre}' se hizo con la partición antigua (70 train / 30 test). "
+            f"el estudio '{nombre}' se hizo con un protocolo anterior "
+            f"({estudio.user_attrs.get('protocolo', 'partición 70/30')}); el actual es {PROTOCOLO}. "
             f"Empieza de cero con: uv run python scripts/optimizar.py {nombre} --nuevo"
         )
     estudio.set_user_attr("protocolo", PROTOCOLO)
@@ -194,7 +175,7 @@ def crear_estudio(nombre, semilla=0, podar=True, nuevo=False):
 
 
 def objetivo(espacio, datos_mem):
-    """Función que Optuna maximiza: la media del Dice de los 5 folds."""
+    """Función que maximiza Optuna: la media del Dice de los 4 folds de ajuste."""
     def funcion(trial):
         config = espacio(trial)
         resumen = evaluar(config, datos_mem, trial=trial)
@@ -208,7 +189,7 @@ def objetivo(espacio, datos_mem):
 
 
 def config_de_prueba(trial):
-    """Recupera el experimento (preprocesado, modelo, postprocesado) de una prueba."""
+    """Recupera el experimento completo de una prueba de Optuna."""
     config = json.loads(trial.user_attrs["config"])
     config["modelo"] = tuple(config["modelo"])
     config["preprocesado"] = [tuple(p) for p in config["preprocesado"]]
@@ -216,13 +197,13 @@ def config_de_prueba(trial):
     return config
 
 
-# --------------------------------------------------------------------------- #
-# Resultados: CSV, mejor configuración y figuras
-# --------------------------------------------------------------------------- #
+# ---- resultados: csv, mejor configuración y figuras ----
 
 def guardar_resultados(estudio):
-    """Guarda pruebas.csv, mejor.json y las figuras en resultados/optuna/<nombre>/,
-    y copia la mejor configuración a busquedas_optuna/mejores/<nombre>.json (sí se sube a Git)."""
+    """Guarda pruebas.csv, mejor.json y las figuras en resultados/optuna/<nombre>/.
+
+    La mejor configuración también se copia en busquedas_optuna/mejores/<nombre>.json (este sí va a git).
+    """
     nombre = estudio.study_name
     carpeta = DIR_OPTUNA / nombre
     carpeta.mkdir(parents=True, exist_ok=True)
@@ -231,7 +212,7 @@ def guardar_resultados(estudio):
     if not completas:
         raise RuntimeError("ninguna prueba ha terminado; no hay nada que guardar")
 
-    # 1. Todas las pruebas, ordenadas por Dice.
+    # 1. todas las pruebas, ordenadas por Dice
     claves_param = sorted({k for t in pruebas for k in t.params})
     claves_attr = list(CLAVES_ATRIBUTOS)
     with open(carpeta / "pruebas.csv", "w", newline="", encoding="utf-8") as f:
@@ -243,18 +224,24 @@ def guardar_resultados(estudio):
                               + [" ".join(str(d) for d in t.user_attrs.get("dice_por_fold", []))]
                               + [t.params.get(k) for k in claves_param])
 
-    # 2. La mejor configuración.
+    # 2. la mejor, y su nota en validación
     mejor = estudio.best_trial
+    validacion = evaluar_validacion(nombre, config_de_prueba(mejor))
     salida = {
         "busqueda": nombre,
         "fecha": datetime.now().isoformat(timespec="seconds"),
-        "validacion": f"validación cruzada, {len(datos.leer_particion()['folds'])} folds sobre train",
+        "protocolo": PROTOCOLO,
+        "validacion": (f"Optuna: validación cruzada con {len(datos.folds_ajuste())} folds sobre "
+                       f"{len(datos.nombres('ajuste'))} imágenes de ajuste; la mejor se mide una vez en "
+                       f"{len(datos.nombres('validacion'))} de validación (fold {datos.fold_validacion()})"),
         "pruebas_completas": len(completas),
         "pruebas_podadas": sum(t.state == optuna.trial.TrialState.PRUNED for t in pruebas),
         "mejor_prueba": mejor.number,
         "dice_cv": mejor.value,
         "dice_por_fold": mejor.user_attrs.get("dice_por_fold"),
         "metricas_cv": {k: mejor.user_attrs.get(k) for k in claves_attr},
+        "dice_val": validacion["media_dice"],
+        "metricas_val": {k: validacion[k] for k in ("std_dice", "media_iou", "media_precision", "media_recall")},
         "parametros": mejor.params,
         "config": config_de_prueba(mejor),
     }
@@ -263,15 +250,27 @@ def guardar_resultados(estudio):
         with open(ruta, "w", encoding="utf-8") as f:
             json.dump(salida, f, indent=2, ensure_ascii=False, default=str)
 
-    # 3. Figuras para la memoria.
+    # 3. figuras
     _figura_historia(pruebas, carpeta / "historia.png", nombre)
     _figura_parametros(completas, claves_param, carpeta / "parametros.png", nombre)
     _figura_importancia(estudio, carpeta / "importancia.png", nombre)
     return salida
 
 
+def evaluar_validacion(nombre, config):
+    """Mide una configuración en las 20 imágenes de validación.
+
+    Usa el mismo código que la evaluación de test (evaluacion.ejecutar) y guarda
+    resultados/<busqueda>_mejor__validacion/.
+    """
+    config = dict(config, nombre=f"{nombre}_mejor",
+                  descripcion="Mejor configuración de Optuna, medida en validación")
+    salida = evaluacion.ejecutar(config, conjunto="validacion", guardar_figuras=False, verbose=False)
+    return salida["resumen"]
+
+
 def _figura_historia(pruebas, ruta, titulo):
-    """Dice de cada prueba y mejor Dice acumulado: cómo aprende Optuna."""
+    """Dice de cada prueba y el mejor hasta ese momento."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -289,7 +288,7 @@ def _figura_historia(pruebas, ruta, titulo):
     acumulado = np.maximum.accumulate([valores[n] for n in numeros])
     eje.step(numeros, acumulado, where="post", color="C3", label="mejor hasta ahora")
     eje.set_xlabel("prueba")
-    eje.set_ylabel("Dice (media de los 5 folds)")
+    eje.set_ylabel("Dice (media de los folds de ajuste)")
     eje.set_title(f"{titulo}: historia de la búsqueda")
     eje.legend()
     fig.tight_layout()
@@ -298,7 +297,7 @@ def _figura_historia(pruebas, ruta, titulo):
 
 
 def _figura_parametros(completas, claves, ruta, titulo):
-    """Dice frente a cada parámetro (sustituye a las tablas de la rejilla)."""
+    """Dice frente a cada parámetro."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -313,7 +312,7 @@ def _figura_parametros(completas, claves, ruta, titulo):
         dices = [p[1] for p in puntos]
         if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in valores):
             eje.scatter(valores, dices, s=10, alpha=0.6)
-        else:  # categórico: una columna por categoría, con un poco de dispersión horizontal
+        else:  # categórico: una columna por valor, con algo de ruido en x para que no se solapen
             categorias = sorted({str(v) for v in valores})
             x = [categorias.index(str(v)) + rng.uniform(-0.15, 0.15) for v in valores]
             eje.scatter(x, dices, s=10, alpha=0.6)
@@ -329,11 +328,10 @@ def _figura_parametros(completas, claves, ruta, titulo):
 
 
 def _figura_importancia(estudio, ruta, titulo):
-    """Qué parámetros influyen más en el Dice (fANOVA de Optuna).
+    """Importancia de cada parámetro según Optuna (fANOVA).
 
-    Solo entran los parámetros que tienen TODAS las pruebas. Los condicionales
-    (k de Niblack, margen de K-means) se dejan fuera: Optuna calcularía su
-    importancia solo con las pruebas que los usan, y el gráfico engañaría.
+    Solo se usan los parámetros que tienen todas las pruebas. Los condicionales
+    (como pasos o percentil) se quitan porque si no la gráfica engaña.
     """
     import matplotlib
     matplotlib.use("Agg")
@@ -344,7 +342,7 @@ def _figura_importancia(estudio, ruta, titulo):
     try:
         importancias = optuna.importance.get_param_importances(estudio, params=comunes)
     except (RuntimeError, ValueError):
-        return  # hacen falta varias pruebas completas
+        return  # con muy pocas pruebas completas no se puede calcular
     nombres = list(importancias)[::-1]
     fig, eje = plt.subplots(figsize=(7, 0.4 * len(nombres) + 1.2))
     eje.barh(nombres, [importancias[n] for n in nombres])
@@ -356,7 +354,7 @@ def _figura_importancia(estudio, ruta, titulo):
 
 
 def cargar_mejor(nombre):
-    """Lee busquedas_optuna/mejores/<nombre>.json (la mejor configuración encontrada)."""
+    """Lee busquedas_optuna/mejores/<nombre>.json."""
     ruta = DIR_MEJORES / f"{nombre}.json"
     if not ruta.exists():
         raise FileNotFoundError(f"no existe {ruta.relative_to(datos.RAIZ)}. "

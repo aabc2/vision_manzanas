@@ -1,25 +1,20 @@
-"""Métricas de segmentación (Tema 5; Práctica 7), implementadas con NumPy.
+"""Métricas de segmentación con NumPy (Tema 5 y práctica 7).
 
-Se comparan dos máscaras del mismo tamaño, la predicha y la de referencia,
-píxel a píxel. Cualquier valor distinto de 0 cuenta como manzana.
+Se compara la máscara predicha con la de referencia píxel a píxel
+(todo lo que no sea 0 cuenta como manzana):
+    TP = manzana bien detectada        FP = fondo marcado como manzana
+    FN = manzana que no se detecta     TN = fondo bien detectado
 
-    TP: manzana predicha que es manzana      FP: manzana predicha que es fondo
-    FN: fondo predicho que es manzana        TN: fondo predicho que es fondo
+    exactitud     (TP+TN) / total   -> no sirve mucho aquí, el fondo es ~95 % de la imagen
+    precision     TP / (TP+FP)      -> de lo que marcamos, cuánto es manzana
+    recall        TP / (TP+FN)      -> de las manzanas reales, cuánto encontramos
+    especificidad TN / (TN+FP)
+    fpr           FP / (FP+TN)      -> 1 - especificidad
+    iou           TP / (TP+FP+FN)   -> índice de Jaccard
+    dice          2TP / (2TP+FP+FN) -> es lo mismo que el F1 a nivel de píxel
 
-Métricas:
-    exactitud      (TP + TN) / total     Engañosa aquí: el fondo es ~95 % de la imagen,
-                                         así que predecir "todo fondo" ya da ~0.95.
-    precision      TP / (TP + FP)        De lo que marco como manzana, cuánto lo es.
-    recall         TP / (TP + FN)        De las manzanas reales, cuánto encuentro.
-    especificidad  TN / (TN + FP)        Del fondo real, cuánto dejo como fondo.
-    fpr            FP / (FP + TN)        Tasa de falsas alarmas (1 - especificidad).
-    iou            TP / (TP + FP + FN)   Índice de Jaccard.
-    dice           2TP / (2TP + FP + FN) Equivale al F1 a nivel de píxel.
-
-Casos límite: si un cociente es 0 / 0 (por ejemplo, una imagen sin manzanas y
-una predicción vacía), se devuelve 1.0 para iou, dice, precision y recall,
-porque la predicción es perfecta. Esto no ocurre en el dataset actual, pero así
-ninguna métrica sale como NaN.
+Si sale 0/0 (imagen sin manzanas y predicción vacía) devolvemos 1, porque la
+predicción es correcta. Así no aparecen NaN.
 """
 
 import numpy as np
@@ -28,7 +23,7 @@ NOMBRES = ("exactitud", "precision", "recall", "especificidad", "fpr", "iou", "d
 
 
 def matriz_confusion(prediccion, referencia):
-    """Devuelve (TP, FP, FN, TN) como enteros de Python."""
+    """Devuelve (TP, FP, FN, TN)."""
     if prediccion.shape != referencia.shape:
         raise ValueError(f"tamaños distintos: predicción {prediccion.shape}, referencia {referencia.shape}")
     pred = prediccion > 0
@@ -45,7 +40,7 @@ def _cociente(numerador, denominador, si_cero=1.0):
 
 
 def desde_confusion(tp, fp, fn, tn):
-    """Calcula todas las métricas a partir de la matriz de confusión."""
+    """Calcula todas las métricas a partir de TP, FP, FN y TN."""
     return {
         "exactitud": _cociente(tp + tn, tp + fp + fn + tn),
         "precision": _cociente(tp, tp + fp),
@@ -58,7 +53,7 @@ def desde_confusion(tp, fp, fn, tn):
 
 
 def calcular(prediccion, referencia):
-    """Métricas de una imagen, más su matriz de confusión (tp, fp, fn, tn)."""
+    """Métricas de una imagen, junto con su matriz de confusión."""
     tp, fp, fn, tn = matriz_confusion(prediccion, referencia)
     resultado = {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
     resultado.update(desde_confusion(tp, fp, fn, tn))
@@ -66,12 +61,10 @@ def calcular(prediccion, referencia):
 
 
 def agregar(filas):
-    """Resume las métricas de varias imágenes de dos formas.
+    """Resume las métricas de varias imágenes.
 
-    - media_<m> y std_<m>: media y desviación típica de la métrica por imagen
-      (cada imagen pesa lo mismo). Es la que se usa para comparar métodos.
-    - global_<m>: métrica calculada sumando TP, FP, FN y TN de todas las
-      imágenes (las imágenes con más manzanas pesan más).
+    media_<m> y std_<m>: media y desviación por imagen (todas pesan igual). Es la que usamos para comparar.
+    global_<m>: sumando TP, FP, FN y TN de todas (pesan más las imágenes con más manzanas).
     """
     if not filas:
         raise ValueError("no hay filas que agregar")

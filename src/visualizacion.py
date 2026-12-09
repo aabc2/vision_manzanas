@@ -1,10 +1,7 @@
-"""Funciones de dibujo comunes, para que todas las figuras tengan el mismo estilo.
+"""Funciones para dibujar las figuras, todas con el mismo estilo.
 
-Estas funciones crean las figuras pero no deciden dónde guardarlas: eso lo
-hacen los scripts, llamando a guardar().
-
-Colores de la superposición (los mismos en toda la memoria):
-    verde = acierto (TP)   rojo = falso positivo (FP)   azul = falso negativo (FN)
+Aquí solo se crean las figuras; los scripts deciden dónde se guardan.
+Colores de la superposición: verde = TP, rojo = FP, azul = FN.
 """
 
 from pathlib import Path
@@ -12,7 +9,7 @@ from pathlib import Path
 import cv2 as cv
 import matplotlib
 
-matplotlib.use("Agg")  # guarda figuras sin abrir ventanas
+matplotlib.use("Agg")  # para guardar figuras sin abrir ventanas
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -22,12 +19,12 @@ COLOR_FN = (0, 90, 255)
 
 
 def a_rgb(imagen_bgr):
-    """OpenCV trabaja en BGR y Matplotlib en RGB."""
+    """Pasa de BGR (OpenCV) a RGB (Matplotlib)."""
     return cv.cvtColor(imagen_bgr, cv.COLOR_BGR2RGB)
 
 
 def superposicion(imagen_bgr, prediccion, referencia, opacidad=0.55):
-    """Imagen RGB con los aciertos y errores de la predicción pintados encima."""
+    """Pinta encima de la imagen los aciertos y errores de la predicción."""
     pred = prediccion > 0
     ref = referencia > 0
     salida = a_rgb(imagen_bgr).astype(np.float32)
@@ -37,7 +34,7 @@ def superposicion(imagen_bgr, prediccion, referencia, opacidad=0.55):
 
 
 def figura_comparacion(imagen_bgr, referencia, prediccion, titulo="", metricas=None):
-    """Original | referencia | predicción | superposición de aciertos y errores."""
+    """Figura de 4 paneles: original, referencia, predicción y superposición."""
     fig, ejes = plt.subplots(1, 4, figsize=(14, 6.2))
     paneles = [
         (a_rgb(imagen_bgr), "Original", None),
@@ -59,7 +56,7 @@ def figura_comparacion(imagen_bgr, referencia, prediccion, titulo="", metricas=N
 
 
 def figura_barras(etiquetas, medias, desviaciones=None, metrica="dice", titulo=None):
-    """Barras horizontales de una métrica por experimento, ordenadas de mejor a peor."""
+    """Gráfica de barras de una métrica por experimento, de mejor a peor."""
     orden = np.argsort(medias)
     etiquetas = [etiquetas[i] for i in orden]
     medias = np.asarray(medias)[orden]
@@ -78,7 +75,7 @@ def figura_barras(etiquetas, medias, desviaciones=None, metrica="dice", titulo=N
 
 
 def guardar(fig, ruta, dpi=110):
-    """Guarda la figura (creando la carpeta si hace falta) y libera la memoria."""
+    """Guarda la figura (crea la carpeta si no existe) y la cierra."""
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(ruta, dpi=dpi)

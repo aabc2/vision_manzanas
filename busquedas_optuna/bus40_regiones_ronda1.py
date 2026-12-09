@@ -1,18 +1,15 @@
-"""Crecimiento de regiones con Optuna (alternativa a exp40-exp42).
+"""Búsqueda de crecimiento de regiones con Optuna (ronda 1).
 
-Optuna ajusta a la vez preprocesado, modelo y postprocesado, sobre TRAIN.
-Rangos elegidos a partir de lo que enseñó la rejilla (exp40):
-    - criterio geométrico siempre activado: sin él, el crecimiento se escapa al fondo
-      (IoU de 0.32 a 0.15 según la tolerancia).
-    - color: H (el mejor), a*b* o Cr/b*. La tolerancia depende de la escala de cada uno.
-    - factor: ampliación del círculo envolvente, de 1.0 a 1.3.
-    - semillas: Otsu iterado Cr AND b*, o percentil (con el 4 % funcionó casi igual).
+Rangos sacados de los experimentos a mano (exp40):
+    - criterio geométrico siempre activado, sin él el crecimiento se escapa al fondo.
+    - color: H (el mejor), ab o Crb. Cada uno tiene su rango de tolerancia.
+    - factor del círculo envolvente de 1.0 a 1.3.
+    - semillas de Otsu (iterado, Cr AND b) o por percentil.
 
-Es más lento que Otsu (~0.3 s por imagen): con 100 imágenes, cada prueba tarda ~30 s.
+Es bastante más lento que Otsu (~0.3 s por imagen).
 
 Uso:
     uv run python scripts/optimizar.py bus40 --pruebas 60
-    uv run python scripts/optimizar.py bus40 --evaluar-test     # al final
 """
 
 from src.optimizacion import sugerir_postprocesado, sugerir_preprocesado

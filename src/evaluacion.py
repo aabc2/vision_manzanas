@@ -1,34 +1,27 @@
-"""Ejecuta un experimento completo y guarda sus resultados.
+"""Ejecuta un experimento sobre un conjunto de imágenes y guarda los resultados.
 
-Un experimento es un diccionario con esta forma:
+Un experimento es un diccionario así:
 
     {
-        "nombre": "exp01_gris_otsu_P0_sin",          # carpeta en resultados/ (única)
+        "nombre": "exp30_otsu_multi_Cr",              # carpeta en resultados/ (única)
         "descripcion": "Línea base sin preprocesado", # opcional, para la memoria
         "preprocesado": [("gaussiano", {"k": 5})],    # pasos de src.preprocesado ([] = ninguno)
-        "modelo": ("gris_otsu", {}),                  # nombre en src.modelos y sus parámetros
+        "modelo": ("otsu", {"canal": "Cr"}),           # nombre en src.modelos y sus parámetros
         "postprocesado": [("apertura", {"k": 5})],    # opcional, pasos de src.postprocesado
         "escala": 1.0,                                # opcional, < 1 para acelerar modelos lentos
     }
 
-Para cada imagen del conjunto (test por defecto):
-    cargar -> preprocesar -> [reducir] -> modelo -> [ampliar] -> postprocesar -> métricas
+Para cada imagen: cargar -> preprocesar -> (reducir) -> modelo -> (ampliar) -> postprocesar -> métricas.
+Las métricas siempre se calculan a tamaño real, contra la máscara original.
 
-Conjuntos (ver src/datos.py):
-    train  las 100 imágenes iniciales, en 5 folds. Para elegir hiperparámetros:
-           además de la media por imagen se guarda el Dice de cada fold y su
-           desviación típica entre folds (validación cruzada).
-    test   el conjunto del profesor. Solo para el resultado final.
+Conjuntos posibles: "ajuste" (80), "validacion" (20), "train" (100) y "test".
+En ajuste y train también se guarda el Dice de cada fold.
 
-Las métricas se calculan SIEMPRE contra la máscara original, a tamaño real.
-Si escala < 1, la imagen se reduce después del preprocesado, y la predicción
-se amplía al tamaño original con vecino más cercano antes de postprocesar.
-
-Se guarda en resultados/<nombre>/ (o resultados/<nombre>__train/ si se evalúa sobre train):
-    metricas.csv    una fila por imagen: tiempo, TP, FP, FN, TN y todas las métricas
-    resumen.json    la configuración usada, las métricas agregadas y (en train) las de cada fold
-    mascaras/       las máscaras predichas (PNG 0/255), para figuras posteriores
-    figuras/        original | referencia | predicción | superposición, por imagen
+Se guarda en resultados/<nombre>/ (test) o resultados/<nombre>__<conjunto>/ (el resto):
+    metricas.csv   una fila por imagen
+    resumen.json   la configuración y las métricas medias
+    mascaras/      las máscaras predichas
+    figuras/       original | referencia | predicción | superposición
 """
 
 import csv
@@ -47,14 +40,17 @@ from src.preprocesado import describir as describir_pre
 from src.preprocesado import redimensionar
 
 DIR_RESULTADOS = datos.RAIZ / "resultados"
-# Protocolo de evaluación actual. Los resultados sin este campo son de la
-# partición antigua (70 train / 30 test) y resumen.py los oculta.
-PROTOCOLO = "cv5_train+test"
+# Versión del protocolo. resumen.py oculta los resultados de versiones anteriores:
+#   sin campo         -> partición vieja 70/30
+#   "cv5_train+test"  -> Optuna elegía con los 5 folds (100 imágenes)
+#   actual            -> Optuna elige con 80 de ajuste, se valida con 20 y al final test
+PROTOCOLO = "cv4_ajuste80+val20+test"
+CONJUNTOS_CON_FOLDS = ("train", "ajuste")
 CLAVES_VALIDAS = {"nombre", "descripcion", "preprocesado", "modelo", "postprocesado", "escala"}
 
 
 def validar(config):
-    """Comprueba la configuración antes de gastar tiempo ejecutándola."""
+    """Revisa que el experimento esté bien escrito antes de ejecutarlo."""
     desconocidas = set(config) - CLAVES_VALIDAS
     if desconocidas:
         raise ValueError(f"claves desconocidas en el experimento: {sorted(desconocidas)}")
@@ -78,7 +74,7 @@ def _preparar_entrada(imagen, pasos, escala):
 
 
 def _normalizar_prediccion(prediccion, alto, ancho, nombre_imagen):
-    """Comprueba que el modelo ha cumplido el contrato y devuelve una máscara 0/255."""
+    """Comprueba que el modelo devuelve una máscara 2D y la deja en 0/255 y a tamaño real."""
     if not isinstance(prediccion, np.ndarray) or prediccion.ndim != 2:
         raise ValueError(f"{nombre_imagen}: el modelo debe devolver una máscara 2D, "
                          f"no {getattr(prediccion, 'shape', type(prediccion))}")
@@ -89,7 +85,7 @@ def _normalizar_prediccion(prediccion, alto, ancho, nombre_imagen):
 
 
 def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
-    """Ejecuta el experimento y devuelve el resumen de métricas."""
+    """Ejecuta el experimento sobre un conjunto y devuelve el resumen."""
     validar(config)
     nombre = config["nombre"]
     pasos_pre = config["preprocesado"]
@@ -97,11 +93,10 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
     pasos_post = config.get("postprocesado", [])
     escala = config.get("escala", 1.0)
 
-    # Los resultados de test van en resultados/<nombre>/; los de train o todo,
-    # en resultados/<nombre>__train/ o __todo/, para no pisar los de test.
+    # test va en resultados/<nombre>/ y el resto en <nombre>__<conjunto>/ para no pisarse
     carpeta = DIR_RESULTADOS / (nombre if conjunto == "test" else f"{nombre}__{conjunto}")
     if carpeta.exists():
-        shutil.rmtree(carpeta)  # se rehace entero para no mezclar ejecuciones
+        shutil.rmtree(carpeta)  # se borra para no mezclar con una ejecución anterior
     (carpeta / "mascaras").mkdir(parents=True)
 
     def log(texto):
@@ -115,15 +110,18 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
     if escala < 1:
         log(f"  escala:        {escala}")
 
-    # Entrenamiento (solo métodos que lo necesitan). Siempre con el conjunto train.
+    # Solo para métodos con entrenamiento. Nunca se entrena con las imágenes que se evalúan:
+    # para validacion se usan las 80 de ajuste y para test las 100 de train.
     imagenes_train = mascaras_train = None
     tiempo_entrenamiento = 0.0
     if modelos.es_entrenable(modelo):
-        if conjunto != "test":
-            raise ValueError("los métodos entrenables solo se evalúan sobre test, para no evaluar con lo aprendido")
-        log("  entrenando con el conjunto train...")
+        if conjunto not in ("validacion", "test"):
+            raise ValueError("los métodos entrenables solo se evalúan sobre validacion o test, "
+                             "para no evaluar con lo aprendido")
+        conjunto_entrenamiento = "ajuste" if conjunto == "validacion" else "train"
+        log(f"  entrenando con el conjunto {conjunto_entrenamiento}...")
         imagenes_train, mascaras_train = [], []
-        for n in datos.nombres("train"):
+        for n in datos.nombres(conjunto_entrenamiento):
             imagen, mascara = datos.cargar_pareja(n)
             imagenes_train.append(_preparar_entrada(imagen, pasos_pre, escala))
             mascaras_train.append(redimensionar(mascara, escala, es_mascara=True) if escala < 1 else mascara)
@@ -133,7 +131,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
         tiempo_entrenamiento = time.perf_counter() - inicio
         log(f"  entrenado en {tiempo_entrenamiento:.1f} s")
 
-    # Evaluación imagen a imagen.
+    # evaluar imagen a imagen
     filas = []
     lista = datos.nombres(conjunto)
     for i, n in enumerate(lista, 1):
@@ -147,7 +145,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
         tiempo = time.perf_counter() - inicio
 
         fila = {"imagen": n, "tiempo_s": round(tiempo, 4)}
-        if conjunto == "train":
+        if conjunto in CONJUNTOS_CON_FOLDS:
             fila["fold"] = datos.fold_de(n)
         fila.update(metricas.calcular(prediccion, referencia))
         filas.append(fila)
@@ -158,7 +156,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
             visualizacion.guardar(fig, carpeta / "figuras" / f"{n}.png", dpi=80)
         log(f"  [{i:3d}/{len(lista)}] {n}  iou {fila['iou']:.3f}  dice {fila['dice']:.3f}  ({tiempo:.2f} s)")
 
-    # Guardar resultados.
+    # guardar resultados
     with open(carpeta / "metricas.csv", "w", newline="", encoding="utf-8") as f:
         escritor = csv.DictWriter(f, fieldnames=list(filas[0]))
         escritor.writeheader()
@@ -167,7 +165,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
     resumen = metricas.agregar(filas)
     resumen["tiempo_medio_s"] = float(np.mean([f["tiempo_s"] for f in filas]))
     resumen["tiempo_entrenamiento_s"] = round(tiempo_entrenamiento, 2)
-    if conjunto == "train":
+    if conjunto in CONJUNTOS_CON_FOLDS:
         resumen.update(resumen_folds(filas))
     salida = {
         "nombre": nombre,
@@ -189,7 +187,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
     log(f"  -> IoU {resumen['media_iou']:.3f} ± {resumen['std_iou']:.3f}   "
         f"Dice {resumen['media_dice']:.3f} ± {resumen['std_dice']:.3f}   "
         f"({resumen['tiempo_medio_s']:.2f} s/imagen)")
-    if conjunto == "train":
+    if conjunto in CONJUNTOS_CON_FOLDS:
         log(f"     Dice por fold: {', '.join(f'{d:.3f}' for d in resumen['dice_por_fold'])}   "
             f"-> {resumen['media_dice_folds']:.3f} ± {resumen['std_dice_folds']:.3f} entre folds")
     log(f"  resultados en {carpeta.relative_to(datos.RAIZ)}/")
@@ -199,9 +197,8 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
 def resumen_folds(filas, clave="dice"):
     """Media de la métrica en cada fold, y media y desviación típica entre folds.
 
-    Validación cruzada de métodos sin entrenamiento: cada fold es un grupo de
-    imágenes de validación distinto; que la métrica se parezca en todos indica
-    que la configuración es estable y no depende de unas imágenes concretas.
+    Si la desviación entre folds es pequeña, la configuración funciona parecido
+    con cualquier grupo de imágenes (es estable).
     """
     por_fold = {}
     for fila in filas:
@@ -215,7 +212,7 @@ def resumen_folds(filas, clave="dice"):
 
 
 def cargar_resumenes(directorio=DIR_RESULTADOS):
-    """Lee los resumen.json de todos los experimentos ejecutados."""
+    """Lee todos los resumen.json de resultados/."""
     resumenes = []
     for ruta in sorted(Path(directorio).glob("*/resumen.json")):
         with open(ruta, encoding="utf-8") as f:

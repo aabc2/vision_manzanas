@@ -1,29 +1,30 @@
-"""Busca hiperparámetros con Optuna (validación cruzada, 5 folds sobre train) y evalúa la mejor sobre TEST.
+"""Busca hiperparámetros con Optuna y evalúa la mejor configuración.
 
-Cada archivo busquedas_optuna/busXX_*.py define una función espacio(trial) que
-devuelve un experimento (ver src/optimizacion.py). Mismo reparto de números
-que en experimentos/: Persona 1 bus10-29, Persona 2 bus30-49, Persona 3 bus50-69.
+Protocolo: Optuna busca con las 80 imágenes de ajuste (4 folds), la mejor se mide
+una vez en las 20 de validación al guardar, y al final, también una sola vez, en test.
 
-Uso, desde la raíz del proyecto:
-    uv run python scripts/optimizar.py --listar                 # búsquedas definidas
-    uv run python scripts/optimizar.py bus50 --pruebas 150      # buscar sobre train
-    uv run python scripts/optimizar.py bus50 --pruebas 50       # reanuda: 50 pruebas MÁS
-    uv run python scripts/optimizar.py bus50 --nuevo            # borra el estudio y empieza de cero
-    uv run python scripts/optimizar.py bus50 --solo-guardar     # rehacer CSV y figuras sin buscar
-    uv run python scripts/optimizar.py bus50 --evaluar-test     # mejor config -> test (al final)
+Cada busquedas_optuna/busXX_*.py define espacio(trial). Numeración:
+persona 1 bus10-29, persona 2 bus30-49, persona 3 bus50-69.
 
-Una búsqueda puede definir PUNTOS_DE_PARTIDA: combinaciones ya conocidas que
-Optuna prueba primero, para no acabar peor que ellas. Cada una puede ser un
-diccionario escrito a mano (con los mismos nombres de parámetros que espacio)
-o el nombre de otra búsqueda ("bus50_adaptativa"), y entonces se lee su mejor
-combinación de busquedas_optuna/mejores/ al lanzar.
+Uso (desde la raíz):
+    uv run python scripts/optimizar.py --listar                 # búsquedas que hay
+    uv run python scripts/optimizar.py bus50 --pruebas 150      # buscar
+    uv run python scripts/optimizar.py bus50 --pruebas 50       # reanudar con 50 pruebas más
+    uv run python scripts/optimizar.py bus50 --nuevo            # borrar el estudio y empezar de cero
+    uv run python scripts/optimizar.py bus50 --solo-guardar     # rehacer csv y figuras sin buscar
+    uv run python scripts/optimizar.py bus50 --evaluar-test     # la mejor -> test (solo al final)
+
+PUNTOS_DE_PARTIDA (opcional) son combinaciones conocidas que Optuna prueba primero.
+Pueden ser un diccionario con los parámetros o el nombre de otra búsqueda, y en ese
+caso se coge su mejor combinación de busquedas_optuna/mejores/.
 
 Salidas:
-    resultados/optuna/estudios.db              todas las búsquedas (para reanudarlas)
-    resultados/optuna/<busqueda>/pruebas.csv   una fila por prueba, ordenada por Dice
-    resultados/optuna/<busqueda>/*.png         historia, Dice frente a cada parámetro, importancia
-    busquedas_optuna/mejores/<busqueda>.json          la mejor configuración (SÍ se sube a Git)
-    resultados/<busqueda>_mejor/               evaluación sobre test, como cualquier experimento
+    resultados/optuna/estudios.db               todas las búsquedas (para poder reanudar)
+    resultados/optuna/<busqueda>/pruebas.csv    una fila por prueba
+    resultados/optuna/<busqueda>/*.png          historia, parámetros e importancia
+    busquedas_optuna/mejores/<busqueda>.json    la mejor configuración con dice_cv y dice_val (va a git)
+    resultados/<busqueda>_mejor__validacion/    evaluación en validación
+    resultados/<busqueda>_mejor/                evaluación en test
 """
 
 import argparse
@@ -53,7 +54,7 @@ def buscar_archivo(prefijo):
 
 
 def cargar_busqueda(ruta):
-    """Módulo de la búsqueda: espacio(trial) y, opcionalmente, PUNTOS_DE_PARTIDA."""
+    """Importa el archivo de la búsqueda (espacio y, si hay, PUNTOS_DE_PARTIDA)."""
     spec = importlib.util.spec_from_file_location(ruta.stem, ruta)
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
@@ -63,15 +64,10 @@ def cargar_busqueda(ruta):
 
 
 def preparar_puntos(modulo):
-    """Puntos de partida de la búsqueda, comprobados contra su espacio.
+    """Prepara los puntos de partida y comprueba que encajan en el espacio de búsqueda.
 
-    Cada elemento de PUNTOS_DE_PARTIDA puede ser:
-      - un diccionario de parámetros escrito a mano (p. ej. lo mejor de la rejilla), o
-      - el nombre de otra búsqueda (p. ej. "bus50_adaptativa"): se lee su mejor
-        combinación de busquedas_optuna/mejores/<nombre>.json en el momento de lanzar,
-        así que siempre está actualizada.
-    Un punto que no encaja en el espacio (falta un parámetro o un valor no está
-    permitido) se omite con un aviso, en vez de hacer fallar la búsqueda.
+    Cada punto puede ser un diccionario de parámetros o el nombre de otra búsqueda
+    (se lee su mejor configuración). Si un punto no encaja, se avisa y se salta.
     """
     puntos = []
     for punto in getattr(modulo, "PUNTOS_DE_PARTIDA", []):
@@ -88,7 +84,7 @@ def preparar_puntos(modulo):
             parametros = punto
         try:
             with warnings.catch_warnings():
-                warnings.simplefilter("error")  # un valor fuera de rango también cuenta como error
+                warnings.simplefilter("error")  # así un valor fuera de rango también da error
                 modulo.espacio(optuna.trial.FixedTrial(parametros))
         except Exception as error:  # noqa: BLE001
             print(f"  aviso: el punto de partida ({origen}) no encaja en esta búsqueda: {error}. Se omite.")
@@ -124,9 +120,11 @@ def main():
     if args.evaluar_test:
         salida, config = optimizacion.cargar_mejor(nombre)
         config["nombre"] = f"{nombre}_mejor"
-        dice_cv = salida.get("dice_cv", salida.get("dice_train"))
+        if salida.get("protocolo") != evaluacion.PROTOCOLO:
+            raise RuntimeError(f"busquedas_optuna/mejores/{nombre}.json es de un protocolo anterior. "
+                               f"Repite la búsqueda con: uv run python scripts/optimizar.py {nombre} --nuevo")
         config["descripcion"] = (f"Mejor configuración de Optuna ({salida['pruebas_completas']} pruebas, "
-                                 f"Dice validación cruzada {dice_cv:.3f})")
+                                 f"Dice ajuste {salida['dice_cv']:.3f}, validación {salida['dice_val']:.3f})")
         evaluacion.ejecutar(config, conjunto="test", guardar_figuras=True)
         print(f"\nTabla: uv run python scripts/resumen.py --filtro {nombre}")
         return
@@ -137,8 +135,7 @@ def main():
         modulo = cargar_busqueda(ruta)
         espacio = modulo.espacio
         previas = len(estudio.trials)
-        # Puntos de partida: combinaciones ya conocidas (p. ej. lo mejor de la rejilla)
-        # que Optuna prueba primero. Solo al crear el estudio, para no repetirlas al reanudar.
+        # los puntos de partida solo se meten al crear el estudio, para no repetirlos al reanudar
         if previas == 0 and getattr(modulo, "PUNTOS_DE_PARTIDA", []):
             puntos = preparar_puntos(modulo)
             for origen, parametros in puntos:
@@ -147,7 +144,7 @@ def main():
             print(f"{len(puntos)} punto(s) de partida en cola: se prueban primero\n")
         datos_mem = optimizacion.DatosEnMemoria()
         print(f"Búsqueda {nombre}: {previas} pruebas previas, {args.pruebas} nuevas "
-              f"(validación cruzada sobre train; el test no se usa)\n")
+              f"(validación cruzada sobre las imágenes de ajuste; ni la validación ni el test se usan)\n")
 
         def informar(estudio, prueba):
             if prueba.state == optuna.trial.TrialState.PRUNED:
@@ -168,8 +165,9 @@ def main():
 
     salida = optimizacion.guardar_resultados(estudio)
     m = salida["metricas_cv"]
-    print(f"\nMejor prueba: {salida['mejor_prueba']}  Dice (media de los folds) {salida['dice_cv']:.3f} "
+    print(f"\nMejor prueba: {salida['mejor_prueba']}  Dice ajuste (media de los folds) {salida['dice_cv']:.3f} "
           f"± {m['std_dice_folds']:.3f} entre folds")
+    print(f"  Dice validación (20 imágenes no vistas por Optuna): {salida['dice_val']:.3f}")
     print(f"  Dice por fold: {', '.join(f'{d:.3f}' for d in salida['dice_por_fold'])}")
     print(f"  IoU {m['media_iou']:.3f}  precisión {m['media_precision']:.3f}  recall {m['media_recall']:.3f}")
     print(f"  preprocesado:  {salida['config']['preprocesado']}")

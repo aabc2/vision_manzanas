@@ -1,17 +1,13 @@
-"""Crea los K folds fijos del conjunto de train en src/particion.json.
+"""Crea los 5 folds fijos de train y los guarda en src/particion.json.
 
-Se ejecuta UNA SOLA VEZ, por una sola persona, y el archivo se sube a GitHub.
-Si cada uno la generara por su cuenta, usaríamos folds distintos y las
-comparaciones entre métodos no valdrían.
+Solo se ejecuta UNA vez y el archivo se sube a git, para que todos usemos los
+mismos folds. Si cada uno los generara por su cuenta, las comparaciones no valdrían.
 
-Uso, desde la raíz del proyecto:
+Uso:
     uv run python scripts/crear_particion.py
     uv run python scripts/crear_particion.py --k 5 --semilla 42
 
-- train (data/train): las imágenes iniciales, repartidas al azar en K folds del
-  mismo tamaño. Sirven para elegir hiperparámetros con validación cruzada.
-- test (data/test): el conjunto del profesor. No se reparte ni se toca: solo
-  sirve para el resultado final.
+El test (data/test) no se reparte, es solo para el resultado final.
 """
 
 import argparse
@@ -28,7 +24,7 @@ from src.datos import RUTA_PARTICION, listar_disponibles  # noqa: E402
 
 
 def crear_folds(nombres, k, semilla):
-    """Baraja los nombres con la semilla y los reparte en k folds (tamaños que difieren como mucho en 1)."""
+    """Baraja los nombres con la semilla y los reparte en k folds de tamaño parecido."""
     barajados = list(np.random.default_rng(semilla).permutation(sorted(nombres)))
     return [sorted(str(n) for n in barajados[i::k]) for i in range(k)]
 

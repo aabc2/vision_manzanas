@@ -1,26 +1,22 @@
-"""Carga del dataset: conjunto de desarrollo (train, con 5 folds) y test del profesor.
+"""Carga de imágenes y máscaras, y reparto en ajuste / validación / test.
 
-Estructura esperada (no se sube a GitHub, cada uno la tiene en local):
-    data/train/imagenes/img_000.png ... img_099.png   las 100 imágenes iniciales
-    data/train/mascaras/img_000.png ... img_099.png
-    data/test/imagenes/img_150.png ... img_179.png    el test que dio el profesor
-    data/test/mascaras/img_150.png ... img_179.png
-Las máscaras valen 0 (fondo) y 255 (manzana).
+Estructura de carpetas (data/ no se sube a GitHub):
+    data/train/imagenes/  y  data/train/mascaras/   -> 100 imágenes (img_000 ... img_099)
+    data/test/imagenes/   y  data/test/mascaras/    -> test del profesor (img_150 ... img_179)
+Las máscaras son 0 = fondo y 255 = manzana.
 
-Protocolo (lo que pidió el profesor):
-    - train: las 100 imágenes iniciales, repartidas en K = 5 folds fijos.
-      Los hiperparámetros se eligen con validación cruzada: el Dice de cada
-      combinación se calcula en cada fold y se elige la de mejor media.
-    - test: SOLO para el resultado final de la configuración ya elegida.
-      Nunca se mezcla con train ni se ajusta nada mirándolo.
+Cómo usamos los datos:
+    - Las 100 de train están en 5 folds fijos (src/particion.json).
+    - 4 folds (80 imágenes) son de AJUSTE: con ellos Optuna elige los hiperparámetros.
+    - 1 fold (20 imágenes) es de VALIDACIÓN: la mejor configuración se mide ahí una vez.
+    - El test solo se usa al final.
 
-Los folds están en src/particion.json y SÍ se suben a GitHub, para que los tres
-usemos exactamente los mismos. Se crean una sola vez con scripts/crear_particion.py.
+particion.json sí se sube a git para que los tres usemos los mismos folds.
 
-Uso:
+Ejemplo:
     from src.datos import cargar_pareja, nombres, fold_de
 
-    for nombre in nombres("train"):          # o "test"
+    for nombre in nombres("ajuste"):         # "train", "ajuste", "validacion" o "test"
         imagen, mascara = cargar_pareja(nombre)
         fold = fold_de(nombre)               # 0..4 (solo imágenes de train)
 """
@@ -38,16 +34,19 @@ DIRECTORIOS = {
     "train": DIR_DATOS / "train",
     "test": DIR_DATOS / "test",
 }
-# Compatibilidad con código anterior: las rutas "por defecto" son las de train.
+# rutas por defecto (train), las usaba el código antiguo
 DIR_IMAGENES = DIRECTORIOS["train"] / "imagenes"
 DIR_MASCARAS = DIRECTORIOS["train"] / "mascaras"
 RUTA_PARTICION = Path(__file__).resolve().parent / "particion.json"
 
 CONJUNTOS = ("train", "test")
+# ajuste y validacion no son carpetas, salen de los folds
+SUBCONJUNTOS = ("ajuste", "validacion")
+FOLD_VALIDACION_POR_DEFECTO = 4
 
 
 def _comprobar_estructura():
-    """Error claro si alguien tiene todavía la estructura antigua (data/imagenes)."""
+    """Avisa si alguien sigue con la estructura vieja (data/imagenes sin train/test)."""
     if (DIR_DATOS / "imagenes").exists() and not DIRECTORIOS["train"].exists():
         raise FileNotFoundError(
             "La estructura de data/ ha cambiado. Mueve data/imagenes y data/mascaras a "
@@ -57,7 +56,7 @@ def _comprobar_estructura():
 
 
 def listar_disponibles(conjunto="train"):
-    """Nombres (sin extensión) de las imágenes de un conjunto que tienen máscara, ordenados."""
+    """Devuelve los nombres (sin .png) de las imágenes de un conjunto que tienen máscara."""
     if conjunto not in CONJUNTOS:
         raise ValueError(f"conjunto desconocido '{conjunto}'. Opciones: {CONJUNTOS}")
     _comprobar_estructura()
@@ -74,7 +73,7 @@ def listar_disponibles(conjunto="train"):
 
 @lru_cache(maxsize=None)
 def _ubicacion(nombre):
-    """Carpeta (train o test) donde está una imagen. Los nombres no se repiten entre conjuntos."""
+    """Busca si una imagen está en data/train o en data/test."""
     _comprobar_estructura()
     encontradas = [c for c, d in DIRECTORIOS.items() if (d / "imagenes" / f"{nombre}.png").exists()]
     if not encontradas:
@@ -85,7 +84,7 @@ def _ubicacion(nombre):
 
 
 def cargar_imagen(nombre):
-    """Imagen BGR uint8, tal como la devuelve cv.imread."""
+    """Lee una imagen en BGR (uint8), igual que cv.imread."""
     ruta = _ubicacion(nombre) / "imagenes" / f"{nombre}.png"
     imagen = cv.imread(str(ruta), cv.IMREAD_COLOR)
     if imagen is None:
@@ -94,17 +93,17 @@ def cargar_imagen(nombre):
 
 
 def cargar_mascara(nombre):
-    """Máscara de referencia uint8 con valores 0 (fondo) y 255 (manzana)."""
+    """Lee la máscara de referencia y la deja en 0/255."""
     ruta = _ubicacion(nombre) / "mascaras" / f"{nombre}.png"
     mascara = cv.imread(str(ruta), cv.IMREAD_GRAYSCALE)
     if mascara is None:
         raise FileNotFoundError(f"no se pudo leer {ruta}")
-    # Por si algún editor ha dejado grises en los bordes al guardar.
+    # por si la máscara tiene algún gris en los bordes
     return np.where(mascara > 127, 255, 0).astype(np.uint8)
 
 
 def cargar_pareja(nombre):
-    """(imagen BGR, máscara 0/255) de una imagen del dataset (de train o de test)."""
+    """Devuelve (imagen, máscara) de una imagen de train o de test."""
     imagen = cargar_imagen(nombre)
     mascara = cargar_mascara(nombre)
     if imagen.shape[:2] != mascara.shape:
@@ -113,7 +112,7 @@ def cargar_pareja(nombre):
 
 
 def leer_particion():
-    """Diccionario {"k": 5, "semilla": ..., "folds": [[...], ...]} leído de src/particion.json."""
+    """Lee src/particion.json (k, semilla, folds y fold de validación)."""
     if not RUTA_PARTICION.exists():
         raise FileNotFoundError(
             f"no existe {RUTA_PARTICION.name}. Créala una sola vez con: "
@@ -130,7 +129,7 @@ def leer_particion():
 
 
 def folds():
-    """Lista con las K listas de nombres de train, una por fold (siempre las mismas)."""
+    """Lista con los nombres de cada uno de los 5 folds de train."""
     particion = leer_particion()
     disponibles = set(listar_disponibles("train"))
     faltan = sorted({n for f in particion["folds"] for n in f} - disponibles)
@@ -145,14 +144,39 @@ def _mapa_folds():
 
 
 def fold_de(nombre):
-    """Índice del fold (0..K-1) al que pertenece una imagen de train; None si es de test."""
+    """Número de fold (0-4) de una imagen de train. Si es de test devuelve None."""
     return _mapa_folds().get(nombre)
 
 
+def fold_validacion():
+    """Qué fold se usa como validación (por defecto el 4)."""
+    particion = leer_particion()
+    indice = particion.get("fold_validacion", FOLD_VALIDACION_POR_DEFECTO)
+    if not 0 <= indice < len(particion["folds"]):
+        raise ValueError(f"fold_validacion = {indice} no existe en {RUTA_PARTICION.name}")
+    return indice
+
+
+def folds_ajuste():
+    """Los folds de ajuste, es decir, todos menos el de validación."""
+    validacion = fold_validacion()
+    return [f for i, f in enumerate(folds()) if i != validacion]
+
+
 def nombres(conjunto="test"):
-    """Nombres de las imágenes de un conjunto: "train" (las de los folds) o "test" (el del profesor)."""
-    if conjunto not in CONJUNTOS:
-        raise ValueError(f"conjunto desconocido '{conjunto}'. Opciones: {CONJUNTOS}")
+    """Nombres de las imágenes de un conjunto.
+
+    train       las 100 de data/train
+    ajuste      las 80 con las que busca Optuna
+    validacion  las 20 reservadas para medir la mejor configuración
+    test        las del profesor
+    """
+    if conjunto not in CONJUNTOS + SUBCONJUNTOS:
+        raise ValueError(f"conjunto desconocido '{conjunto}'. Opciones: {CONJUNTOS + SUBCONJUNTOS}")
     if conjunto == "test":
         return listar_disponibles("test")
+    if conjunto == "ajuste":
+        return sorted(n for f in folds_ajuste() for n in f)
+    if conjunto == "validacion":
+        return sorted(folds()[fold_validacion()])
     return sorted(n for f in folds() for n in f)

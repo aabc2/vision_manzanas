@@ -1,18 +1,18 @@
-"""Lanza experimentos definidos en la carpeta experimentos/.
+"""Lanza los experimentos de la carpeta experimentos/.
 
-Cada archivo experimentos/expXX_*.py define EXPERIMENTOS (lista de
-diccionarios) o EXPERIMENTO (uno solo). El formato está en src/evaluacion.py.
+Cada experimentos/expXX_*.py define EXPERIMENTOS (lista) o EXPERIMENTO (uno solo).
+El formato de cada experimento está explicado en src/evaluacion.py.
 
-Uso, desde la raíz del proyecto:
+Uso (desde la raíz):
     uv run python scripts/ejecutar.py exp01               # todos los de exp01_*.py
     uv run python scripts/ejecutar.py exp01 exp20         # varios archivos
-    uv run python scripts/ejecutar.py exp01 --filtro P2   # solo las variantes que contengan "P2"
+    uv run python scripts/ejecutar.py exp01 --filtro P2   # solo los que tengan "P2" en el nombre
     uv run python scripts/ejecutar.py todos               # todos los archivos
     uv run python scripts/ejecutar.py exp01 --sin-figuras # más rápido
-    uv run python scripts/ejecutar.py exp01 --conjunto train   # ajustar: validación cruzada (5 folds)
-    uv run python scripts/ejecutar.py --listar            # ver qué hay definido
+    uv run python scripts/ejecutar.py exp01 --conjunto train   # validación cruzada en train
+    uv run python scripts/ejecutar.py --listar            # ver qué experimentos hay
 
-Numeración para no pisarnos: A exp01-exp19, B exp20-exp39, C exp40-exp59.
+Numeración: persona 1 exp10-29, persona 2 exp30-49, persona 3 exp50-69.
 """
 
 import argparse

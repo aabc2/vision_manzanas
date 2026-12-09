@@ -1,17 +1,16 @@
-"""Crecimiento de regiones con Optuna, ronda 2 (rangos estrechados a partir de bus40).
+"""Búsqueda de crecimiento de regiones, ronda 2 (rangos más estrechos según bus40).
 
-Lo que enseñó la ronda 1 (validación cruzada en train, mejor Dice 0.557):
-    - color: H gana claramente (a*b* y Cr/b* quedan en 0.39-0.55), así que se fija.
-    - factor > 1.15 empeora (~0.45-0.48): rango 1.0-1.15.
-    - iteraciones < 20 empeora; de 20 a 40 es plano.
-    - percentil < 3 deja pocas semillas (0.39-0.45); 3.5-7.5 es plano.
-    - tolerancia_H: plana entre 2.5 y 7.5.
-    - semillas de Otsu con H: solo una prueba en la ronda 1 (podada con 0.537). Con el
-      color fijo, Optuna puede compararlas de verdad con las de percentil.
+Lo que vimos en la ronda 1:
+    - H es claramente el mejor color, así que se deja fijo.
+    - factor > 1.15 empeora -> rango 1.0-1.15
+    - iteraciones < 20 empeora; de 20 a 40 da igual
+    - percentil < 3 deja pocas semillas -> rango 3.5-7.5
+    - tolerancia de H más o menos igual entre 2.5 y 7.5
+    - las semillas de Otsu con H casi no se probaron, ahora Optuna puede compararlas bien
 
 Uso:
-    uv run python scripts/optimizar.py bus41 --pruebas 60
-    uv run python scripts/optimizar.py bus41 --evaluar-test     # al final, solo la ronda elegida
+    uv run python scripts/optimizar.py bus41 --pruebas 60 --nuevo
+    uv run python scripts/optimizar.py bus41 --evaluar-test     # al final
 """
 
 from src.optimizacion import sugerir_postprocesado, sugerir_preprocesado

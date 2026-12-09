@@ -1,24 +1,18 @@
-"""Análisis del preprocesado: figuras y tablas para la memoria.
+"""Análisis del preprocesado: saca las figuras y tablas para la memoria.
 
-Uso, desde la raíz del proyecto:
+Uso (desde la raíz):
     uv run python scripts/analizar_preprocesado.py
     uv run python scripts/analizar_preprocesado.py --imagen img_094
 
-Genera en resultados/preprocesado/:
-    1_variantes_<imagen>.png   La misma imagen con cada paso de preprocesado.
-    2_histogramas_canales.png  Histograma de manzana frente a fondo por canal,
-                               sumando todo el dataset.
-    3_separabilidad.csv        Separabilidad manzana/fondo de cada canal con
-                               cada preprocesado (razón de Fisher).
-    3_separabilidad.png        La misma tabla como mapa de calor.
-    4_perfil_vertical.png      Fracción de píxeles de manzana por altura de la
-                               imagen, para decidir si tiene sentido una ROI.
+Guarda en resultados/preprocesado/:
+    1_variantes_<imagen>.png   una imagen con cada preprocesado
+    2_histogramas_canales.png  histograma de manzana vs fondo en cada canal (todo train)
+    3_separabilidad.csv/.png   razón de Fisher de cada canal con cada preprocesado
+    4_perfil_vertical.png      a qué altura de la imagen están las manzanas (para ver si sirve una ROI)
 
-Razón de Fisher: (media_manzana - media_fondo)^2 / (var_manzana + var_fondo).
-Cuanto mayor, más fácil es separar manzana y fondo con un umbral sobre ese
-canal. Sirve para comparar preprocesados y canales con un único número.
-Limitación: en el canal H el rojo está en los dos extremos (0 y 179), así que
-para las manzanas rojas la media de H es engañosa.
+Razón de Fisher = (media_manzana - media_fondo)^2 / (var_manzana + var_fondo).
+Cuanto más alta, más fácil separar manzana y fondo con un umbral en ese canal.
+Ojo con H: el rojo está en 0 y en 179, así que su media engaña con las manzanas rojas.
 """
 
 import argparse
@@ -29,7 +23,7 @@ from pathlib import Path
 import cv2 as cv
 import matplotlib
 
-matplotlib.use("Agg")  # guarda las figuras sin abrir ventanas
+matplotlib.use("Agg")  # para no abrir ventanas
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -38,14 +32,14 @@ sys.path.insert(0, str(RAIZ))
 
 from src.preprocesado import aplicar, canal, describir  # noqa: E402
 
-# Solo imágenes de train: el test del profesor no se mira para decidir nada.
+# solo train, el test no se usa para decidir nada
 DIR_IMAGENES = RAIZ / "data" / "train" / "imagenes"
 DIR_MASCARAS = RAIZ / "data" / "train" / "mascaras"
 DIR_SALIDA = RAIZ / "resultados" / "preprocesado"
 
 CANALES = ["gris", "H", "S", "V", "a", "b", "Cr"]
 
-# Preprocesados que se comparan. Para probar otro, basta con añadir una línea.
+# preprocesados que comparamos (para añadir otro basta con una línea más)
 VARIANTES = {
     "original": [],
     "gaussiano 5": [("gaussiano", {"k": 5})],
@@ -64,7 +58,7 @@ VARIANTES = {
 
 
 def cargar_parejas():
-    """Lista de (nombre, imagen BGR, máscara booleana) de todo el dataset."""
+    """Carga todas las imágenes de train como (nombre, imagen, máscara booleana)."""
     parejas = []
     for ruta in sorted(DIR_IMAGENES.glob("*.png")):
         imagen = cv.imread(str(ruta), cv.IMREAD_COLOR)
@@ -96,7 +90,7 @@ def figura_variantes(nombre, imagen):
 
 
 def figura_histogramas(parejas):
-    """Figura 2: histograma normalizado de manzana y de fondo para cada canal."""
+    """Figura 2: histogramas de manzana y fondo para cada canal."""
     hist_manzana = {c: np.zeros(256) for c in CANALES}
     hist_fondo = {c: np.zeros(256) for c in CANALES}
     for _, imagen, mascara in parejas:
@@ -131,7 +125,7 @@ def fisher(valores, mascara):
 
 
 def tabla_separabilidad(parejas):
-    """Tabla 3: razón de Fisher media (sobre las imágenes) por preprocesado y canal."""
+    """Tabla 3: razón de Fisher media por preprocesado y canal."""
     tabla = np.zeros((len(VARIANTES), len(CANALES)))
     for i, (titulo, pasos) in enumerate(VARIANTES.items()):
         print(f"  separabilidad: {titulo}")
@@ -163,7 +157,7 @@ def tabla_separabilidad(parejas):
 
 
 def figura_perfil_vertical(parejas):
-    """Figura 4: fracción de píxeles de manzana en cada fila de la imagen."""
+    """Figura 4: cuánta manzana hay en cada fila de la imagen (media de todas)."""
     alto = parejas[0][2].shape[0]
     suma = np.zeros(alto)
     maxima_fila = 0.0
