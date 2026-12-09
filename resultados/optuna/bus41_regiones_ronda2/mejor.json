@@ -1,0 +1,84 @@
+{
+  "busqueda": "bus41_regiones_ronda2",
+  "fecha": "2026-12-06T19:43:44",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "validacion": "Optuna: validación cruzada con 4 folds sobre 80 imágenes de ajuste; la mejor se mide una vez en 20 de validación (fold 4)",
+  "pruebas_completas": 43,
+  "pruebas_podadas": 17,
+  "mejor_prueba": 35,
+  "dice_cv": 0.5682944187463478,
+  "dice_por_fold": [
+    0.5466,
+    0.58,
+    0.5538,
+    0.5928
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.018804209596601014,
+    "media_iou": 0.4144056900758305,
+    "media_precision": 0.6170227529325697,
+    "media_recall": 0.5506715331330866,
+    "std_dice": 0.16858343343870766,
+    "tiempo_medio_s": 0.4180836137250026
+  },
+  "dice_val": 0.5800978670655434,
+  "metricas_val": {
+    "std_dice": 0.1590787655277538,
+    "media_iou": 0.42401845476827027,
+    "media_precision": 0.6209934434094647,
+    "media_recall": 0.5615976808525505
+  },
+  "parametros": {
+    "tolerancia_H": 3.2074222953178975,
+    "factor": 1.0753404269221252,
+    "iteraciones": 30,
+    "semillas": "percentil",
+    "percentil": 4.861162081064139,
+    "preprocesado": "P1_gaussiano",
+    "post_apertura": 3,
+    "post_cierre": 9,
+    "post_area": 140
+  },
+  "config": {
+    "preprocesado": [
+      [
+        "gaussiano",
+        {
+          "k": 5
+        }
+      ]
+    ],
+    "modelo": [
+      "crecimiento",
+      {
+        "geometrico": true,
+        "color": "H",
+        "tolerancia": 3.2074222953178975,
+        "factor": 1.0753404269221252,
+        "iteraciones": 30,
+        "semillas": "percentil",
+        "percentil": 4.861162081064139
+      }
+    ],
+    "postprocesado": [
+      [
+        "apertura",
+        {
+          "k": 3
+        }
+      ],
+      [
+        "cierre",
+        {
+          "k": 9
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 140
+        }
+      ]
+    ]
+  }
+}

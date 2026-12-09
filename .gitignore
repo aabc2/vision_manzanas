@@ -4,8 +4,3 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 *:Zone.Identifier
-resultados/*/mascaras/
-resultados/*/figuras/
-resultados/*__train/
-resultados/*
-!resultados/.gitkeep

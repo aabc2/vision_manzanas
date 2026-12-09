@@ -1,0 +1,90 @@
+{
+  "nombre": "bus41_regiones_ronda2_mejor",
+  "descripcion": "Mejor configuración de Optuna, medida en validación",
+  "conjunto": "validacion",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "fecha": "2026-12-06T19:43:44",
+  "preprocesado": "gaussiano(k=5)",
+  "modelo": "crecimiento",
+  "parametros_modelo": {
+    "geometrico": true,
+    "color": "H",
+    "tolerancia": 3.2074222953178975,
+    "factor": 1.0753404269221252,
+    "iteraciones": 30,
+    "semillas": "percentil",
+    "percentil": 4.861162081064139
+  },
+  "postprocesado": "apertura(k=3) + cierre(k=9) + filtrar_area(minima=140)",
+  "escala": 1.0,
+  "config": {
+    "preprocesado": [
+      [
+        "gaussiano",
+        {
+          "k": 5
+        }
+      ]
+    ],
+    "modelo": [
+      "crecimiento",
+      {
+        "geometrico": true,
+        "color": "H",
+        "tolerancia": 3.2074222953178975,
+        "factor": 1.0753404269221252,
+        "iteraciones": 30,
+        "semillas": "percentil",
+        "percentil": 4.861162081064139
+      }
+    ],
+    "postprocesado": [
+      [
+        "apertura",
+        {
+          "k": 3
+        }
+      ],
+      [
+        "cierre",
+        {
+          "k": 9
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 140
+        }
+      ]
+    ],
+    "nombre": "bus41_regiones_ronda2_mejor",
+    "descripcion": "Mejor configuración de Optuna, medida en validación"
+  },
+  "resumen": {
+    "n_imagenes": 20,
+    "media_exactitud": 0.9748739149305555,
+    "std_exactitud": 0.014521014700085887,
+    "media_precision": 0.6209934434094647,
+    "std_precision": 0.20416744030211764,
+    "media_recall": 0.5615976808525505,
+    "std_recall": 0.1450252970043603,
+    "media_especificidad": 0.9898871266741265,
+    "std_especificidad": 0.006188421874594799,
+    "media_fpr": 0.010112873325873536,
+    "std_fpr": 0.006188421874594801,
+    "media_iou": 0.42401845476827027,
+    "std_iou": 0.1384059923344328,
+    "media_dice": 0.5800978670655434,
+    "std_dice": 0.1590787655277538,
+    "global_exactitud": 0.9748739149305555,
+    "global_precision": 0.7148071520001288,
+    "global_recall": 0.608199728474925,
+    "global_especificidad": 0.9899938702011276,
+    "global_fpr": 0.010006129798872436,
+    "global_iou": 0.4894342285134718,
+    "global_dice": 0.6572082461163137,
+    "tiempo_medio_s": 0.33692000000000005,
+    "tiempo_entrenamiento_s": 0.0
+  }
+}

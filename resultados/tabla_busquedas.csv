@@ -1,0 +1,3 @@
+busqueda,modelo,dice_ajuste,std_folds_ajuste,dice_validacion,dice_test,iou_test,precision_test,recall_test
+bus41_regiones_ronda2,crecimiento,0.5683,0.0188,0.5801,0.2244,0.1638,0.2760,0.1929
+bus30_otsu_ronda1,otsu_combinado,0.5342,0.0212,0.5500,0.2564,0.1884,0.4470,0.3540
