@@ -1,0 +1,67 @@
+{
+  "busqueda": "bus61_kmeans_ronda2",
+  "fecha": "2026-12-09T19:45:47",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "validacion": "Optuna: validación cruzada con 4 folds sobre 80 imágenes de ajuste; la mejor se mide una vez en 20 de validación (fold 4)",
+  "pruebas_completas": 164,
+  "pruebas_podadas": 136,
+  "mejor_prueba": 232,
+  "dice_cv": 0.6412960351144465,
+  "dice_por_fold": [
+    0.6571,
+    0.6739,
+    0.6124,
+    0.6218
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.025145948634394785,
+    "media_iou": 0.4795684927132563,
+    "media_precision": 0.756610717448074,
+    "media_recall": 0.6320027178286288,
+    "std_dice": 0.10561716596548153,
+    "tiempo_medio_s": 0.09260969249999107
+  },
+  "dice_val": 0.6190113339106601,
+  "metricas_val": {
+    "std_dice": 0.16275243666735822,
+    "media_iou": 0.4639538270662448,
+    "media_precision": 0.7603249401258221,
+    "media_recall": 0.6057677236597845
+  },
+  "parametros": {
+    "caracteristicas": "Cr_b",
+    "k": 7,
+    "seleccion": "relativa",
+    "margen": 27.09873087912331,
+    "post_apertura": 0,
+    "post_cierre": 15,
+    "post_area": 80,
+    "preprocesado": "P0_sin"
+  },
+  "config": {
+    "preprocesado": [],
+    "modelo": [
+      "kmeans",
+      {
+        "caracteristicas": "Cr_b",
+        "k": 7,
+        "seleccion": "relativa",
+        "margen": 27.09873087912331
+      }
+    ],
+    "postprocesado": [
+      [
+        "cierre",
+        {
+          "k": 15
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 80
+        }
+      ]
+    ]
+  }
+}

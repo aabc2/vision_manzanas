@@ -1,0 +1,71 @@
+{
+  "nombre": "bus61_kmeans_ronda2_mejor",
+  "descripcion": "Mejor configuración de Optuna, medida en validación",
+  "conjunto": "validacion",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "fecha": "2026-12-09T19:45:47",
+  "preprocesado": "sin preprocesado",
+  "modelo": "kmeans",
+  "parametros_modelo": {
+    "caracteristicas": "Cr_b",
+    "k": 7,
+    "seleccion": "relativa",
+    "margen": 27.09873087912331
+  },
+  "postprocesado": "cierre(k=15) + filtrar_area(minima=80)",
+  "escala": 1.0,
+  "config": {
+    "preprocesado": [],
+    "modelo": [
+      "kmeans",
+      {
+        "caracteristicas": "Cr_b",
+        "k": 7,
+        "seleccion": "relativa",
+        "margen": 27.09873087912331
+      }
+    ],
+    "postprocesado": [
+      [
+        "cierre",
+        {
+          "k": 15
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 80
+        }
+      ]
+    ],
+    "nombre": "bus61_kmeans_ronda2_mejor",
+    "descripcion": "Mejor configuración de Optuna, medida en validación"
+  },
+  "resumen": {
+    "n_imagenes": 20,
+    "media_exactitud": 0.9777172309027777,
+    "std_exactitud": 0.015727632949229946,
+    "media_precision": 0.7603249401258221,
+    "std_precision": 0.18549803092974845,
+    "media_recall": 0.6057677236597845,
+    "std_recall": 0.1962228298155829,
+    "media_especificidad": 0.9951947010098705,
+    "std_especificidad": 0.0020884919090073256,
+    "media_fpr": 0.004805298990129448,
+    "std_fpr": 0.0020884919090073182,
+    "media_iou": 0.4639538270662448,
+    "std_iou": 0.1349828186813177,
+    "media_dice": 0.6190113339106601,
+    "std_dice": 0.16275243666735822,
+    "global_exactitud": 0.9777172309027777,
+    "global_precision": 0.8268499501383226,
+    "global_recall": 0.5531782270316775,
+    "global_especificidad": 0.9952232648322237,
+    "global_fpr": 0.00477673516777634,
+    "global_iou": 0.4957502004274968,
+    "global_dice": 0.6628783339434722,
+    "tiempo_medio_s": 0.07772,
+    "tiempo_entrenamiento_s": 0.0
+  }
+}

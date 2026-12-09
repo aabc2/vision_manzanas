@@ -1,0 +1,84 @@
+{
+  "nombre": "bus60_kmeans_ronda1_mejor",
+  "descripcion": "Mejor configuración de Optuna, medida en validación",
+  "conjunto": "validacion",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "fecha": "2026-12-09T19:12:33",
+  "preprocesado": "bilateral(d=9, sigma_color=75, sigma_espacio=75)",
+  "modelo": "kmeans",
+  "parametros_modelo": {
+    "caracteristicas": "ab",
+    "k": 7,
+    "seleccion": "max_Cr"
+  },
+  "postprocesado": "apertura(k=3) + cierre(k=9) + filtrar_area(minima=40)",
+  "escala": 1.0,
+  "config": {
+    "preprocesado": [
+      [
+        "bilateral",
+        {
+          "d": 9,
+          "sigma_color": 75,
+          "sigma_espacio": 75
+        }
+      ]
+    ],
+    "modelo": [
+      "kmeans",
+      {
+        "caracteristicas": "ab",
+        "k": 7,
+        "seleccion": "max_Cr"
+      }
+    ],
+    "postprocesado": [
+      [
+        "apertura",
+        {
+          "k": 3
+        }
+      ],
+      [
+        "cierre",
+        {
+          "k": 9
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 40
+        }
+      ]
+    ],
+    "nombre": "bus60_kmeans_ronda1_mejor",
+    "descripcion": "Mejor configuración de Optuna, medida en validación"
+  },
+  "resumen": {
+    "n_imagenes": 20,
+    "media_exactitud": 0.9569150390625001,
+    "std_exactitud": 0.032360893878016654,
+    "media_precision": 0.6680587938753122,
+    "std_precision": 0.3382965742695059,
+    "media_recall": 0.5886237889886171,
+    "std_recall": 0.18411583898780917,
+    "media_especificidad": 0.9774461145965047,
+    "std_especificidad": 0.03850817028698137,
+    "media_fpr": 0.02255388540349518,
+    "std_fpr": 0.03850817028698137,
+    "media_iou": 0.36658192921205474,
+    "std_iou": 0.18683560404045246,
+    "media_dice": 0.5040227245260716,
+    "std_dice": 0.23841281501304698,
+    "global_exactitud": 0.9569150390625,
+    "global_precision": 0.45772196118568986,
+    "global_recall": 0.4760333227846801,
+    "global_especificidad": 0.9767443870480756,
+    "global_fpr": 0.023255612951924378,
+    "global_iou": 0.30437456147957775,
+    "global_dice": 0.46669809496180253,
+    "tiempo_medio_s": 0.07213,
+    "tiempo_entrenamiento_s": 0.0
+  }
+}

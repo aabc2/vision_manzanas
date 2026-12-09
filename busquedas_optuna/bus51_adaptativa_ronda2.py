@@ -4,13 +4,7 @@ En bus50 el mejor cierre salió en el borde del rango (9, el máximo), así que
 aquí se amplía la zona de búsqueda:
     - cierre hasta 15 (y apertura hasta 15, por simetría),
     - bloque hasta 701 (el mejor fue 391, lejos del borde, pero por si acaso).
-El resto es igual que bus50, quitando b y Cr solos, que fueron peores.
 
-Empieza probando lo mejor de la rejilla (exp52) y lo mejor de bus50 (puntos de
-partida), así que nunca acaba por debajo de ellos en ajuste.
-
-El postprocesado se define aquí y no con sugerir_postprocesado(), para no
-cambiar el espacio común que usan los demás.
 
 Uso:
     uv run python scripts/optimizar.py bus51 --pruebas 150
@@ -26,12 +20,8 @@ CANALES = {
 }
 
 PUNTOS_DE_PARTIDA = [
-    # mejor de la rejilla (exp52_adapt_post_apertura5_cierre5_area80)
-    {"canal": "Cr_or_b", "metodo": "media", "bloque": 301, "C": -30, "preprocesado": "P2_bilateral",
-     "post_apertura": 5, "post_cierre": 5, "post_area": 80},
-    # mejor de la primera ronda de Optuna (bus50, prueba 122)
-    {"canal": "Cr_or_b", "metodo": "media", "bloque": 391, "C": -29, "preprocesado": "P2_bilateral",
-     "post_apertura": 3, "post_cierre": 9, "post_area": 140},
+    # mejor de la ronda 1, se lee de busquedas_optuna/mejores/bus50_adaptativa_ronda1.json
+    "bus50_adaptativa_ronda1",
 ]
 
 

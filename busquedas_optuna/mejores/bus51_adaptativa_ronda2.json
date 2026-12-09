@@ -1,0 +1,80 @@
+{
+  "busqueda": "bus51_adaptativa_ronda2",
+  "fecha": "2026-12-09T19:22:45",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "validacion": "Optuna: validación cruzada con 4 folds sobre 80 imágenes de ajuste; la mejor se mide una vez en 20 de validación (fold 4)",
+  "pruebas_completas": 99,
+  "pruebas_podadas": 51,
+  "mejor_prueba": 134,
+  "dice_cv": 0.5889631261541811,
+  "dice_por_fold": [
+    0.5858,
+    0.6308,
+    0.5726,
+    0.5667
+  ],
+  "metricas_cv": {
+    "std_dice_folds": 0.025108164709211126,
+    "media_iou": 0.42568732955995825,
+    "media_precision": 0.712576598255336,
+    "media_recall": 0.5640212633047386,
+    "std_dice": 0.1097167860357843,
+    "tiempo_medio_s": 0.01985304999998334
+  },
+  "dice_val": 0.5807142782437894,
+  "metricas_val": {
+    "std_dice": 0.13346561123800518,
+    "media_iou": 0.4212808635831471,
+    "media_precision": 0.6920193991726495,
+    "media_recall": 0.5563094224074564
+  },
+  "parametros": {
+    "canal": "Cr_or_b",
+    "metodo": "media",
+    "bloque": 297,
+    "C": -30,
+    "post_apertura": 0,
+    "post_cierre": 13,
+    "post_area": 140,
+    "preprocesado": "P2_bilateral"
+  },
+  "config": {
+    "preprocesado": [
+      [
+        "bilateral",
+        {
+          "d": 9,
+          "sigma_color": 75,
+          "sigma_espacio": 75
+        }
+      ]
+    ],
+    "modelo": [
+      "adaptativa_combinada",
+      {
+        "canales": [
+          "Cr",
+          "b"
+        ],
+        "operacion": "or",
+        "metodo": "media",
+        "bloque": 297,
+        "C": -30
+      }
+    ],
+    "postprocesado": [
+      [
+        "cierre",
+        {
+          "k": 13
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 140
+        }
+      ]
+    ]
+  }
+}
