@@ -1,8 +1,16 @@
-"""Segmentación Watershed con marcadores generados automáticamente.
+"""Segmentación con Watershed y marcadores automáticos.
 
-Las máscaras de referencia se usan solo en la evaluación externa.
-La máscara candidata viene de criterios cromáticos; la separación de regiones
-se obtiene con marcadores y cv.watershed (Tema 5).
+Pasos:
+    1. Máscara candidata con umbrales fijos en Cr y b* (umbral_global), limpiada
+       con una apertura.
+    2. Primer plano seguro (los núcleos de cada manzana), con la transformada de
+       distancia o con una erosión.
+    3. Zona desconocida: lo que queda entre el primer plano y la candidata dilatada.
+    4. cv.watershed reparte esa zona desconocida entre los marcadores.
+    5. El resultado se cruza con la candidata para que no crezca hacia hojas
+       lejanas, aunque esto puede bajar algo el recall.
+
+Las máscaras de referencia no se usan aquí, solo en la evaluación.
 """
 
 import cv2 as cv
@@ -23,11 +31,23 @@ def watershed(
     distancia_rel=0.35,
     erosion_k=5,
 ):
-    """Devuelve una máscara binaria uint8 de las mismas dimensiones que imagen.
+    """Segmenta las manzanas con Watershed a partir de marcadores automáticos.
 
-    semillas='distancia': núcleos basados en la transformada de distancia.
-    semillas='erosion': núcleos basados en una erosión morfológica.
-    Los parámetros de kernels son impares positivos.
+    Parámetros:
+        imagen (np.ndarray): imagen BGR uint8.
+        umbral_cr (int): valor mínimo de Cr para la máscara candidata.
+        umbral_b (int): valor mínimo de b* para la máscara candidata.
+        operacion (str): "or" u "and", forma de juntar Cr y b*.
+        apertura_k (int): tamaño del elemento de la apertura (impar).
+        dilatacion_k (int): tamaño del elemento de la dilatación (impar).
+        iter_dilatacion (int): veces que se dilata la candidata.
+        semillas (str): "distancia" (transformada de distancia) o "erosion".
+        distancia_rel (float): entre 0 y 1, parte de la distancia máxima a partir
+            de la cual un píxel es primer plano seguro. Solo con "distancia".
+        erosion_k (int): tamaño del elemento de la erosión (impar). Solo con "erosion".
+
+    Devuelve:
+        np.ndarray: máscara uint8 (0 fondo, 255 manzana) del mismo alto y ancho.
     """
     if not isinstance(imagen, np.ndarray) or imagen.dtype != np.uint8 or imagen.ndim != 3 or imagen.shape[2] != 3:
         raise ValueError("Se requiere imagen BGR uint8 con tres canales")
@@ -39,6 +59,7 @@ def watershed(
     if iter_dilatacion < 1:
         raise ValueError("iter_dilatacion debe ser >= 1")
 
+    # 1. máscara candidata con umbrales fijos y una apertura para quitar ruido
     candidata = umbral_global(
         imagen, canal="Cr", minimo=umbral_cr,
         canal2="b", minimo2=umbral_b, operacion=operacion,
@@ -48,10 +69,13 @@ def watershed(
     if not np.any(candidata):
         return np.zeros(imagen.shape[:2], dtype=np.uint8)
 
+    # candidata dilatada: todo lo que queda fuera de ella es fondo seguro
     k_dil = cv.getStructuringElement(cv.MORPH_ELLIPSE, (dilatacion_k, dilatacion_k))
     fondo_seguro = cv.dilate(candidata, k_dil, iterations=int(iter_dilatacion))
 
+    # 2. primer plano seguro
     if semillas == "distancia":
+        # los píxeles más alejados del borde son el centro de las manzanas
         distancia = cv.distanceTransform(candidata, cv.DIST_L2, 5)
         max_dist = float(distancia.max())
         primer_plano = np.where(distancia > (distancia_rel * max_dist), 255, 0).astype(np.uint8)
@@ -64,14 +88,15 @@ def watershed(
     if not np.any(primer_plano):
         return np.zeros(imagen.shape[:2], dtype=np.uint8)
 
+    # 3. marcadores: cada núcleo una etiqueta, el +1 deja el fondo en 1 y no en 0
     _, etiquetas = cv.connectedComponents(primer_plano, connectivity=8)
     marcadores = (etiquetas + 1).astype(np.int32)
+    # el 0 indica a watershed la zona que todavía no sabe a quién pertenece
     zona_desconocida = cv.subtract(fondo_seguro, primer_plano)
     marcadores[zona_desconocida > 0] = 0
+    # 4. watershed rellena los 0 y pone -1 en las fronteras (modifica marcadores)
     cv.watershed(imagen.copy(), marcadores)
 
-    # La región marcada como fondo (1) y las fronteras (-1) quedan excluidas.
-    # La intersección impide que Watershed crezca fuera de la zona candidata;
-    # evita abarcar hojas lejanas, pero puede limitar el recall.
+    # solo las regiones de manzana (> 1) que además están dentro de la candidata
     salida = (marcadores > 1) & (candidata > 0)
     return (salida.astype(np.uint8) * 255)

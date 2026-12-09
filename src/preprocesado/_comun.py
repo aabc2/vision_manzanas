@@ -1,18 +1,27 @@
-"""Comprobaciones compartidas por todos los pasos de preprocesado.
+"""Comprobaciones que comparten todos los pasos de preprocesado.
 
-Contrato del preprocesado (lo usan todos los métodos del proyecto):
-    - Entrada: imagen BGR, uint8, forma (alto, ancho, 3), tal como la devuelve cv.imread.
-    - Salida: imagen BGR, uint8, con la MISMA forma que la entrada.
+Todos los pasos cumplen estas reglas:
+    - Entrada: imagen BGR uint8 con forma (alto, ancho, 3), como la devuelve cv.imread.
+    - Salida: imagen BGR uint8 con la misma forma que la entrada.
 
-Así cualquier paso se puede encadenar con cualquier otro, y la máscara de
-referencia sigue siendo válida para evaluar el resultado.
+Así cualquier paso se puede encadenar con otro, y la máscara de referencia
+sigue sirviendo para evaluar el resultado.
 """
 
 import numpy as np
 
 
 def comprobar_bgr(imagen, nombre="imagen"):
-    """Lanza un error claro si la imagen no cumple el contrato BGR uint8."""
+    """Comprueba que la imagen es BGR uint8 de 3 canales.
+
+    Parámetros:
+        imagen (np.ndarray): imagen que se quiere comprobar.
+        nombre (str): nombre que sale en el mensaje de error.
+
+    Errores:
+        TypeError: si no es un array de NumPy o no es uint8.
+        ValueError: si no tiene forma (alto, ancho, 3).
+    """
     if not isinstance(imagen, np.ndarray):
         raise TypeError(f"{nombre} debe ser un array de NumPy, no {type(imagen).__name__}")
     if imagen.dtype != np.uint8:
@@ -22,6 +31,14 @@ def comprobar_bgr(imagen, nombre="imagen"):
 
 
 def comprobar_impar(valor, nombre):
-    """Los tamaños de kernel de OpenCV tienen que ser impares y positivos."""
+    """Comprueba que un tamaño de kernel es impar y positivo, como pide OpenCV.
+
+    Parámetros:
+        valor (int): tamaño del kernel.
+        nombre (str): nombre del parámetro, para el mensaje de error.
+
+    Errores:
+        ValueError: si el valor es par o menor que 1.
+    """
     if valor < 1 or valor % 2 == 0:
-        raise ValueError(f"{nombre} debe ser un entero impar positivo, no {valor}")
+        raise ValueError(f"{nombre} debe ser un entero impar positivo, no {valor}")

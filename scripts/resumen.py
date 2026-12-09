@@ -1,9 +1,10 @@
-"""Junta los resultados de los experimentos en una tabla y saca gráficas de comparación.
+"""Junta los resultados de los experimentos en una tabla y saca gráficas para compararlos.
 
 Uso:
     uv run python scripts/resumen.py                  # todos los experimentos
     uv run python scripts/resumen.py --filtro exp01   # solo los que contengan "exp01"
     uv run python scripts/resumen.py --orden iou      # ordenar por otra métrica
+    uv run python scripts/resumen.py --conjunto ajuste       # resultados en las 80 de ajuste
     uv run python scripts/resumen.py --conjunto validacion   # resultados en las 20 de validación
     uv run python scripts/resumen.py --busquedas      # tabla final: Dice en ajuste, validación y test
     uv run python scripts/resumen.py --antiguos       # mostrar también los de protocolos antiguos
@@ -23,15 +24,25 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+# para poder importar src/ al lanzar el script desde la raíz
 sys.path.insert(0, str(RAIZ))
 
 from src import evaluacion, optimizacion, visualizacion  # noqa: E402
 
+# métricas que salen en la tabla
 METRICAS = ("dice", "iou", "precision", "recall", "exactitud", "especificidad")
 
 
 def tabla_busquedas(filtro=None):
-    """Tabla con el Dice de cada búsqueda en ajuste, validación y test."""
+    """Crea la tabla final con el Dice de cada búsqueda en ajuste, validación y test.
+
+    Lee los json de busquedas_optuna/mejores/ y, si existe, el resultado de test
+    de cada búsqueda. La guarda en resultados/tabla_busquedas.csv y la muestra
+    por pantalla, ordenada por el Dice de validación.
+
+    Parámetros:
+        filtro (str o None): si se indica, solo las búsquedas que contengan ese texto.
+    """
     filas = []
     for ruta in sorted(optimizacion.DIR_MEJORES.glob("*.json")):
         with open(ruta, encoding="utf-8") as f:
@@ -39,9 +50,11 @@ def tabla_busquedas(filtro=None):
         nombre = mejor["busqueda"]
         if filtro and filtro not in nombre:
             continue
+        # las búsquedas de otro protocolo no son comparables y no salen
         if mejor.get("protocolo") != evaluacion.PROTOCOLO:
             print(f"  (se omite {nombre}: es de un protocolo anterior; repite la búsqueda con --nuevo)")
             continue
+        # el test solo existe si se ha lanzado --evaluar-test
         test = None
         ruta_test = evaluacion.DIR_RESULTADOS / f"{nombre}_mejor" / "resumen.json"
         if ruta_test.exists():
@@ -73,6 +86,7 @@ def tabla_busquedas(filtro=None):
             escritor.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in fila.items()})
 
     def numero(v):
+        """Da formato a un número, o pone un guion si no hay valor."""
         return f"{v:.3f}" if v is not None else "  -  "
 
     ancho = max(len(f["busqueda"]) for f in filas)
@@ -86,6 +100,7 @@ def tabla_busquedas(filtro=None):
 
 
 def main():
+    """Lee los argumentos y saca la tabla de experimentos o la de búsquedas."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--filtro", default=None, help="solo experimentos cuyo nombre contenga este texto")
     parser.add_argument("--orden", default="dice", choices=METRICAS, help="métrica para ordenar (por defecto dice)")
@@ -101,6 +116,7 @@ def main():
         tabla_busquedas(args.filtro)
         return
 
+    # solo los resultados del conjunto pedido y, si no se usa --antiguos, del protocolo actual
     todos = [r for r in evaluacion.cargar_resumenes() if r["conjunto"] == args.conjunto]
     resumenes = [r for r in todos if args.antiguos or r.get("protocolo") == evaluacion.PROTOCOLO]
     ocultos = len(todos) - len(resumenes)
@@ -111,6 +127,7 @@ def main():
         if ocultos:
             print(f"({ocultos} resultado(s) de protocolos anteriores ocultos; usa --antiguos para verlos)")
         return
+    # la columna de folds solo sale si todos los resultados la tienen
     con_folds = all("std_dice_folds" in r["resumen"] for r in resumenes)
     resumenes.sort(key=lambda r: r["resumen"][f"media_{args.orden}"], reverse=True)
 

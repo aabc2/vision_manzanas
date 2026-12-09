@@ -22,6 +22,12 @@ Se guarda en resultados/<nombre>/ (test) o resultados/<nombre>__<conjunto>/ (el 
     resumen.json   la configuración y las métricas medias
     mascaras/      las máscaras predichas
     figuras/       original | referencia | predicción | superposición
+
+Cada resultado lleva una etiqueta con la versión del protocolo, y resumen.py
+oculta los de versiones anteriores:
+    sin etiqueta        -> partición antigua 70/30
+    "cv5_train+test"    -> se elegía con los 5 folds (100 imágenes)
+    la actual           -> se elige con 80 de ajuste, se valida con 20 y al final test
 """
 
 import csv
@@ -40,17 +46,22 @@ from src.preprocesado import describir as describir_pre
 from src.preprocesado import redimensionar
 
 DIR_RESULTADOS = datos.RAIZ / "resultados"
-# Versión del protocolo. resumen.py oculta los resultados de versiones anteriores:
-#   sin campo         -> partición vieja 70/30
-#   "cv5_train+test"  -> Optuna elegía con los 5 folds (100 imágenes)
-#   actual            -> Optuna elige con 80 de ajuste, se valida con 20 y al final test
+# versión actual del protocolo (ver arriba)
 PROTOCOLO = "cv4_ajuste80+val20+test"
 CONJUNTOS_CON_FOLDS = ("train", "ajuste")
 CLAVES_VALIDAS = {"nombre", "descripcion", "preprocesado", "modelo", "postprocesado", "escala"}
 
 
 def validar(config):
-    """Revisa que el experimento esté bien escrito antes de ejecutarlo."""
+    """Revisa que el experimento esté bien escrito antes de ejecutarlo.
+
+    Parámetros:
+        config (dict): experimento con el formato explicado arriba.
+
+    Errores:
+        ValueError: si falta alguna clave, sobra alguna, el nombre no sirve
+            como carpeta, la escala no es válida o el modelo no existe.
+    """
     desconocidas = set(config) - CLAVES_VALIDAS
     if desconocidas:
         raise ValueError(f"claves desconocidas en el experimento: {sorted(desconocidas)}")
@@ -58,6 +69,7 @@ def validar(config):
         if clave not in config:
             raise ValueError(f"falta la clave '{clave}' en el experimento")
     nombre = config["nombre"]
+    # el nombre se usa como carpeta, así que no puede tener caracteres raros
     if not nombre or any(c in nombre for c in r' /\:*?"<>|'):
         raise ValueError(f"nombre de experimento no válido para una carpeta: '{nombre}'")
     escala = config.get("escala", 1.0)
@@ -69,23 +81,44 @@ def validar(config):
 
 
 def _preparar_entrada(imagen, pasos, escala):
+    """Preprocesa la imagen y, si la escala es menor que 1, la reduce."""
     entrada = preprocesar(imagen, pasos)
     return redimensionar(entrada, escala) if escala < 1 else entrada
 
 
 def _normalizar_prediccion(prediccion, alto, ancho, nombre_imagen):
-    """Comprueba que el modelo devuelve una máscara 2D y la deja en 0/255 y a tamaño real."""
+    """Deja la salida del modelo como máscara 0/255 a tamaño real.
+
+    Parámetros:
+        prediccion (np.ndarray): lo que devuelve el modelo.
+        alto, ancho (int): tamaño original de la imagen.
+        nombre_imagen (str): para el mensaje de error.
+
+    Devuelve:
+        np.ndarray: máscara uint8 0/255 de tamaño (alto, ancho).
+    """
     if not isinstance(prediccion, np.ndarray) or prediccion.ndim != 2:
         raise ValueError(f"{nombre_imagen}: el modelo debe devolver una máscara 2D, "
                          f"no {getattr(prediccion, 'shape', type(prediccion))}")
     prediccion = np.where(prediccion > 0, 255, 0).astype(np.uint8)
+    # si se trabajó a escala reducida, se vuelve al tamaño original
     if prediccion.shape != (alto, ancho):
         prediccion = redimensionar(prediccion, tamano=(ancho, alto), es_mascara=True)
     return prediccion
 
 
 def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
-    """Ejecuta el experimento sobre un conjunto y devuelve el resumen."""
+    """Ejecuta un experimento sobre un conjunto de imágenes y guarda todo en resultados/.
+
+    Parámetros:
+        config (dict): experimento con el formato explicado arriba.
+        conjunto (str): "ajuste", "validacion", "train" o "test".
+        guardar_figuras (bool): si es True se guarda una figura por imagen.
+        verbose (bool): si es True se va mostrando el progreso por pantalla.
+
+    Devuelve:
+        dict: lo mismo que se guarda en resumen.json (configuración y métricas).
+    """
     validar(config)
     nombre = config["nombre"]
     pasos_pre = config["preprocesado"]
@@ -100,6 +133,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
     (carpeta / "mascaras").mkdir(parents=True)
 
     def log(texto):
+        """Imprime el texto solo si verbose es True."""
         if verbose:
             print(texto, flush=True)
 
@@ -110,14 +144,14 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
     if escala < 1:
         log(f"  escala:        {escala}")
 
-    # Solo para métodos con entrenamiento. Nunca se entrena con las imágenes que se evalúan:
-    # para validacion se usan las 80 de ajuste y para test las 100 de train.
+    # solo para modelos entrenables: nunca se entrena con las imágenes que se evalúan
     imagenes_train = mascaras_train = None
     tiempo_entrenamiento = 0.0
     if modelos.es_entrenable(modelo):
         if conjunto not in ("validacion", "test"):
             raise ValueError("los métodos entrenables solo se evalúan sobre validacion o test, "
                              "para no evaluar con lo aprendido")
+        # para validación se entrena con las 80 de ajuste y para test con las 100 de train
         conjunto_entrenamiento = "ajuste" if conjunto == "validacion" else "train"
         log(f"  entrenando con el conjunto {conjunto_entrenamiento}...")
         imagenes_train, mascaras_train = [], []
@@ -138,6 +172,7 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
         imagen, referencia = datos.cargar_pareja(n)
         alto, ancho = referencia.shape
 
+        # el tiempo incluye preprocesado, modelo y postprocesado
         inicio = time.perf_counter()
         entrada = _preparar_entrada(imagen, pasos_pre, escala)
         prediccion = _normalizar_prediccion(segmentar(entrada), alto, ancho, n)
@@ -195,10 +230,17 @@ def ejecutar(config, conjunto="test", guardar_figuras=True, verbose=True):
 
 
 def resumen_folds(filas, clave="dice"):
-    """Media de la métrica en cada fold, y media y desviación típica entre folds.
+    """Calcula la media de una métrica en cada fold, y la media y desviación entre folds.
 
     Si la desviación entre folds es pequeña, la configuración funciona parecido
-    con cualquier grupo de imágenes (es estable).
+    con cualquier grupo de imágenes, es decir, es estable.
+
+    Parámetros:
+        filas (list): métricas por imagen, cada una con su fold.
+        clave (str): métrica que se resume.
+
+    Devuelve:
+        dict: <clave>_por_fold, media_<clave>_folds y std_<clave>_folds.
     """
     por_fold = {}
     for fila in filas:
@@ -212,7 +254,14 @@ def resumen_folds(filas, clave="dice"):
 
 
 def cargar_resumenes(directorio=DIR_RESULTADOS):
-    """Lee todos los resumen.json de resultados/."""
+    """Lee todos los resumen.json que hay dentro de resultados/.
+
+    Parámetros:
+        directorio (Path): carpeta donde buscar.
+
+    Devuelve:
+        list: un diccionario por cada resumen.json encontrado.
+    """
     resumenes = []
     for ruta in sorted(Path(directorio).glob("*/resumen.json")):
         with open(ruta, encoding="utf-8") as f:

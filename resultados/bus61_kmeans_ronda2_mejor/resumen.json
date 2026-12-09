@@ -1,0 +1,71 @@
+{
+  "nombre": "bus61_kmeans_ronda2_mejor",
+  "descripcion": "Mejor configuración de Optuna (164 pruebas, Dice ajuste 0.641, validación 0.619)",
+  "conjunto": "test",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "fecha": "2026-12-09T19:49:32",
+  "preprocesado": "sin preprocesado",
+  "modelo": "kmeans",
+  "parametros_modelo": {
+    "caracteristicas": "Cr_b",
+    "k": 7,
+    "seleccion": "relativa",
+    "margen": 27.09873087912331
+  },
+  "postprocesado": "cierre(k=15) + filtrar_area(minima=80)",
+  "escala": 1.0,
+  "config": {
+    "preprocesado": [],
+    "modelo": [
+      "kmeans",
+      {
+        "caracteristicas": "Cr_b",
+        "k": 7,
+        "seleccion": "relativa",
+        "margen": 27.09873087912331
+      }
+    ],
+    "postprocesado": [
+      [
+        "cierre",
+        {
+          "k": 15
+        }
+      ],
+      [
+        "filtrar_area",
+        {
+          "minima": 80
+        }
+      ]
+    ],
+    "nombre": "bus61_kmeans_ronda2_mejor",
+    "descripcion": "Mejor configuración de Optuna (164 pruebas, Dice ajuste 0.641, validación 0.619)"
+  },
+  "resumen": {
+    "n_imagenes": 30,
+    "media_exactitud": 0.9030559172453703,
+    "std_exactitud": 0.08304186227868718,
+    "media_precision": 0.46114600460397287,
+    "std_precision": 0.4303484454464898,
+    "media_recall": 0.26161917660110784,
+    "std_recall": 0.24758348688590048,
+    "media_especificidad": 0.9186394024389564,
+    "std_especificidad": 0.08212957529229714,
+    "media_fpr": 0.08136059756104355,
+    "std_fpr": 0.08212957529229716,
+    "media_iou": 0.135230180493013,
+    "std_iou": 0.20178348205255103,
+    "media_dice": 0.19130796361954447,
+    "std_dice": 0.26461313491852667,
+    "global_exactitud": 0.9030559172453704,
+    "global_precision": 0.10081915537993069,
+    "global_recall": 0.3294097531685277,
+    "global_especificidad": 0.9188925972968969,
+    "global_fpr": 0.08110740270310311,
+    "global_iou": 0.08365062819082615,
+    "global_dice": 0.1543867110204741,
+    "tiempo_medio_s": 0.08253999999999999,
+    "tiempo_entrenamiento_s": 0.0
+  }
+}
