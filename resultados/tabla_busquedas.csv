@@ -1,3 +1,9 @@
 busqueda,modelo,dice_ajuste,std_folds_ajuste,dice_validacion,dice_test,iou_test,precision_test,recall_test
+bus61_kmeans_ronda2,kmeans,0.6413,0.0251,0.6190,0.1913,0.1352,0.4611,0.2616
+bus51_adaptativa_ronda2,adaptativa_combinada,0.5890,0.0251,0.5807,0.3274,0.1986,0.4537,0.3058
 bus41_regiones_ronda2,crecimiento,0.5683,0.0188,0.5801,0.2244,0.1638,0.2760,0.1929
+bus50_adaptativa_ronda1,adaptativa_combinada,0.5830,0.0222,0.5706,,,,
 bus30_otsu_ronda1,otsu_combinado,0.5342,0.0212,0.5500,0.2564,0.1884,0.4470,0.3540
+bus20_watershed,watershed,0.5279,0.0251,0.5336,0.2221,0.1602,0.4949,0.2239
+bus10_global,umbral_global,0.5276,0.0251,0.5279,0.1748,0.1183,0.7119,0.1379
+bus60_kmeans_ronda1,kmeans,0.6020,0.0170,0.5040,,,,
