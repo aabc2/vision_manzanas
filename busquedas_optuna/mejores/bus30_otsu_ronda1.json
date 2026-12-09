@@ -1,46 +1,44 @@
 {
   "busqueda": "bus30_otsu_ronda1",
-  "fecha": "2026-12-01T15:23:06",
-  "validacion": "validación cruzada, 5 folds sobre train",
-  "pruebas_completas": 201,
-  "pruebas_podadas": 99,
-  "mejor_prueba": 276,
-  "dice_cv": 0.524745839042175,
+  "fecha": "2026-12-06T18:30:03",
+  "protocolo": "cv4_ajuste80+val20+test",
+  "validacion": "Optuna: validación cruzada con 4 folds sobre 80 imágenes de ajuste; la mejor se mide una vez en 20 de validación (fold 4)",
+  "pruebas_completas": 154,
+  "pruebas_podadas": 146,
+  "mejor_prueba": 291,
+  "dice_cv": 0.5342412603858139,
   "dice_por_fold": [
-    0.5271,
-    0.5518,
-    0.4861,
-    0.5312,
-    0.5275
+    0.5431,
+    0.5508,
+    0.4978,
+    0.5452
   ],
   "metricas_cv": {
-    "std_dice_folds": 0.021348482270607698,
-    "media_iou": 0.37292224275052566,
-    "media_precision": 0.6462363088738867,
-    "media_recall": 0.5726909778340249,
-    "std_dice": 0.174499368825733,
-    "tiempo_medio_s": 0.013756416290000288
+    "std_dice_folds": 0.02122046873397474,
+    "media_iou": 0.37882621250794346,
+    "media_precision": 0.6769270385390455,
+    "media_recall": 0.5635260443072203,
+    "std_dice": 0.15819397519344833,
+    "tiempo_medio_s": 0.014627259062501707
+  },
+  "dice_val": 0.5500425018523429,
+  "metricas_val": {
+    "std_dice": 0.1510874152517173,
+    "media_iou": 0.39297297283593097,
+    "media_precision": 0.6589785282553927,
+    "media_recall": 0.5832044095544338
   },
   "parametros": {
     "canal": "Cr_and_b",
     "variante": "iterado",
     "pasos": 2,
-    "preprocesado": "P2_bilateral",
+    "preprocesado": "P0_sin",
     "post_apertura": 0,
-    "post_cierre": 5,
-    "post_area": 120
+    "post_cierre": 9,
+    "post_area": 140
   },
   "config": {
-    "preprocesado": [
-      [
-        "bilateral",
-        {
-          "d": 9,
-          "sigma_color": 75,
-          "sigma_espacio": 75
-        }
-      ]
-    ],
+    "preprocesado": [],
     "modelo": [
       "otsu_combinado",
       {
@@ -57,13 +55,13 @@
       [
         "cierre",
         {
-          "k": 5
+          "k": 9
         }
       ],
       [
         "filtrar_area",
         {
-          "minima": 120
+          "minima": 140
         }
       ]
     ]
