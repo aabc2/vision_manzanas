@@ -1,37 +1,21 @@
-"""Umbralización adaptativa (Tema 5) 
+"""Umbralización adaptativa.
 
-Firma común: metodo(imagen_bgr, **params) -> máscara uint8 (0 fondo, 255 manzana).
-
-Idea (Tema 5, "umbralización adaptativa" y "umbralización local"):
-    En vez de un único umbral para toda la imagen, cada píxel tiene su propio
-    umbral T(x, y), calculado con los píxeles de su vecindad (un cuadrado de
-    `bloque` x `bloque` píxeles centrado en él). Un píxel es manzana si
-    destaca sobre su vecindad.
+Cada píxel tiene su propio umbral T(x, y), calculado con su vecindad (un
+cuadrado de bloque x bloque píxeles). Si el píxel supera ese umbral, es manzana.
 
 Métodos:
-    - "media":     T = media de la vecindad - C
-    - "gaussiana": T = suma ponderada Gaussiana de la vecindad - C
-                   (los vecinos cercanos pesan más que los lejanos)
-      Los dos con cv.adaptiveThreshold.
-    - "niblack":   T = media + k * desviación típica - C
-      Implementado con cv.boxFilter (media de la ventana), porque
-      cv.ximgproc.niBlackThreshold solo está en opencv-contrib, que no usamos.
-      La desviación típica sale de: var = media(x^2) - media(x)^2.
+    - media:     T = media de la vecindad - C
+    - gaussiana: T = media ponderada con una gaussiana - C
+    - niblack:   T = media + k * desviación típica - C (hecho a mano con
+      cv.boxFilter, porque la versión de OpenCV solo está en opencv-contrib)
 
-Por qué puede ayudar en este dataset (análisis de errores de Otsu):
-    Las manzanas en sombra tienen Cr y b* más bajos que las iluminadas, y un
-    umbral global no sirve para la luz y la sombra a la vez. Un umbral local
-    compara cada manzana con lo que la rodea (sus hojas, en su misma luz), así
-    que una manzana en sombra también destaca en su zona.
+Lo probamos porque las manzanas en sombra tienen Cr y b* más bajos que las
+iluminadas y un umbral global no sirve para los dos casos.
 
-Cómo elegir los parámetros:
-    - C NEGATIVO: con T = media - C y C < 0, el píxel tiene que superar la media
-      de su vecindad en |C| niveles. Con C >= 0, en zonas uniformes (cielo,
-      hojas) la mitad de los píxeles quedaría por encima de su media y saldría
-      mucho fondo marcado.
-    - `bloque` MAYOR que una manzana: si la ventana cabe dentro de la manzana,
-      el centro de la manzana solo se compara consigo mismo y queda hueco.
-      Tiene que ser impar (lo exige OpenCV).
+Parámetros a tener en cuenta:
+    - C negativo, para que el píxel tenga que superar claramente la media.
+      Con C >= 0 se marca mucho fondo en zonas uniformes (cielo, hojas).
+    - bloque más grande que una manzana, si no el centro queda hueco.
 """
 
 import cv2 as cv
@@ -40,31 +24,52 @@ import numpy as np
 from src.preprocesado import canal as extraer_canal
 
 METODOS = ("media", "gaussiana", "niblack")
+# métodos que ya trae cv.adaptiveThreshold
 _OPENCV = {"media": cv.ADAPTIVE_THRESH_MEAN_C, "gaussiana": cv.ADAPTIVE_THRESH_GAUSSIAN_C}
 
 
 def _comprobar_bloque(bloque):
+    """Lanza un ValueError si el bloque es par o menor que 3 (OpenCV no lo acepta)."""
     if bloque < 3 or bloque % 2 == 0:
         raise ValueError(f"bloque debe ser impar y >= 3, no {bloque}")
 
 
 def _niblack(valores, bloque, k, C):
-    """Máscara de Niblack: píxel > media + k * desviación - C."""
+    """Umbralización de Niblack: manzana si valor > media + k * desviación - C.
+
+    Parámetros:
+        valores (np.ndarray): canal de la imagen, uint8.
+        bloque (int): lado de la vecindad (impar).
+        k (float): peso de la desviación típica.
+        C (float): constante que se resta al umbral.
+
+    Devuelve:
+        np.ndarray: máscara uint8 0/255.
+    """
+    # float32 para que x * x no se desborde
     x = valores.astype(np.float32)
     media = cv.boxFilter(x, -1, (bloque, bloque), borderType=cv.BORDER_REFLECT)
     media_cuadrados = cv.boxFilter(x * x, -1, (bloque, bloque), borderType=cv.BORDER_REFLECT)
+    # var = media(x^2) - media(x)^2, el máximo con 0 evita negativos por redondeo
     desviacion = np.sqrt(np.maximum(media_cuadrados - media * media, 0))
     umbral = media + k * desviacion - C
     return np.where(x > umbral, 255, 0).astype(np.uint8)
 
 
 def _segmentar_canal(imagen, canal, metodo, bloque, C, k, invertir):
+    """Aplica la umbralización adaptativa a un solo canal.
+
+    Los parámetros son los mismos que en adaptativa().
+
+    Devuelve:
+        np.ndarray: máscara uint8 0/255.
+    """
     _comprobar_bloque(bloque)
     valores = extraer_canal(imagen, canal)
     if invertir:
         valores = 255 - valores  # la manzana pasa a ser lo que destaca por arriba
     if metodo in _OPENCV:
-        # THRESH_BINARY: 255 si valor > T(x, y), con T = media (o Gaussiana) - C.
+        # THRESH_BINARY pone 255 donde el valor es mayor que T(x, y)
         return cv.adaptiveThreshold(valores, 255, _OPENCV[metodo], cv.THRESH_BINARY, bloque, C)
     if metodo == "niblack":
         return _niblack(valores, bloque, k, C)
@@ -74,29 +79,43 @@ def _segmentar_canal(imagen, canal, metodo, bloque, C, k, invertir):
 def adaptativa(imagen, canal="Cr", metodo="media", bloque=101, C=-10, k=0.5, invertir=False):
     """Umbralización adaptativa sobre un único canal.
 
-    canal:    "gris", "Cr", "a", "b", "H", "S", "V"... (ver src.preprocesado.color)
-    metodo:   "media", "gaussiana" o "niblack"
-    bloque:   lado de la vecindad en píxeles (impar)
-    C:        constante que se resta al umbral (negativa = más exigente)
-    k:        peso de la desviación típica (solo niblack)
-    invertir: True si la manzana es MÁS OSCURA que el fondo en ese canal (p. ej. H)
+    Parámetros:
+        imagen (np.ndarray): imagen BGR uint8.
+        canal (str): "gris", "Cr", "a", "b", "H", "S", "V"... (ver src/preprocesado/color.py).
+        metodo (str): "media", "gaussiana" o "niblack".
+        bloque (int): lado de la vecindad en píxeles (impar).
+        C (float): constante que se resta al umbral (más negativa = más exigente).
+        k (float): peso de la desviación típica, solo para niblack.
+        invertir (bool): True si la manzana es más oscura que el fondo en ese canal.
+
+    Devuelve:
+        np.ndarray: máscara uint8 (0 fondo, 255 manzana).
     """
     return _segmentar_canal(imagen, canal, metodo, bloque, C, k, invertir)
 
 
 def adaptativa_combinada(imagen, canales=("Cr", "b"), operacion="and", metodo="media",
                          bloque=101, C=-10, k=0.5, invertir=()):
-    """Umbralización adaptativa en varios canales y combinación de las máscaras.
+    """Umbralización adaptativa en varios canales, juntando las máscaras.
 
-    Mismo motivo que en Otsu: Cr separa las manzanas rojas y b* las amarillas.
-    "and" se queda con lo que marcan los dos canales (más precisión);
-    "or" con lo que marque cualquiera (más recall).
-    invertir: canales a invertir, por ejemplo ("H",).
+    Cr detecta mejor las manzanas rojas y b* las amarillas. Con "and" se gana
+    precisión y con "or" se gana recall.
+
+    Parámetros:
+        imagen (np.ndarray): imagen BGR uint8.
+        canales (tuple): canales que se umbralizan.
+        operacion (str): "and" u "or".
+        metodo, bloque, C, k: igual que en adaptativa().
+        invertir (tuple): canales que hay que invertir, por ejemplo ("H",).
+
+    Devuelve:
+        np.ndarray: máscara uint8 0/255.
     """
     if operacion not in ("and", "or"):
         raise ValueError("operacion debe ser 'and' u 'or'")
     mascaras = [_segmentar_canal(imagen, c, metodo, bloque, C, k, c in invertir) for c in canales]
     resultado = mascaras[0]
+    # se juntan las máscaras de una en una
     for m in mascaras[1:]:
         resultado = np.bitwise_and(resultado, m) if operacion == "and" else np.bitwise_or(resultado, m)
     return resultado

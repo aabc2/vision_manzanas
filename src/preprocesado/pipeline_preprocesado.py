@@ -1,4 +1,4 @@
-"""Encadena pasos de preprocesado a partir de la configuración de un experimento.
+"""Encadena los pasos de preprocesado que indica un experimento.
 
 Uso:
     from src.preprocesado import aplicar
@@ -6,15 +6,17 @@ Uso:
     pasos = [("gaussiano", {"k": 5}), ("clahe", {"clip": 2.0})]
     imagen_pre = aplicar(imagen, pasos)
 
-Una lista vacía significa "sin preprocesado" y devuelve una copia de la imagen.
+Una lista vacía significa que no hay preprocesado y devuelve una copia de la imagen.
 
-Para añadir un paso nuevo: escribir la función en el módulo que corresponda
-(con la firma paso(imagen_bgr, **params) -> imagen_bgr) y añadirla a PASOS.
+Para añadir un paso nuevo hay que escribir la función en el archivo que toque
+(con la forma paso(imagen_bgr, **params) -> imagen_bgr) y añadirla al
+diccionario de pasos.
 """
 
 from . import contraste, geometria, ruido
 from ._comun import comprobar_bgr
 
+# nombre del paso -> función, es lo que se escribe en los experimentos
 PASOS = {
     # ruido.py
     "media": ruido.media,
@@ -40,8 +42,20 @@ def _normalizar(paso):
 
 
 def aplicar(imagen, pasos):
-    """Aplica los pasos en orden y comprueba el contrato tras cada uno."""
+    """Aplica los pasos de preprocesado en orden.
+
+    Después de cada paso se comprueba que la salida sigue siendo BGR uint8 y
+    del mismo tamaño.
+
+    Parámetros:
+        imagen (np.ndarray): imagen BGR uint8.
+        pasos (list): lista de nombres o de parejas (nombre, parámetros).
+
+    Devuelve:
+        np.ndarray: imagen BGR uint8 preprocesada.
+    """
     comprobar_bgr(imagen, "la imagen de entrada")
+    # copia para no modificar la imagen original
     salida = imagen.copy()
     for paso in pasos:
         nombre, params = _normalizar(paso)
@@ -58,9 +72,13 @@ def aplicar(imagen, pasos):
 
 
 def describir(pasos):
-    """Texto corto para tablas y nombres de archivo.
+    """Escribe los pasos en texto, para tablas y resultados.
 
-    [("gaussiano", {"k": 5}), ("clahe", {"clip": 2.0})] -> "gaussiano(k=5) + clahe(clip=2.0)"
+    Parámetros:
+        pasos (list): lista de nombres o de parejas (nombre, parámetros).
+
+    Devuelve:
+        str: por ejemplo "gaussiano(k=5) + clahe(clip=2.0)".
     """
     if not pasos:
         return "sin preprocesado"

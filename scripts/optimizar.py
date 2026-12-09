@@ -1,9 +1,9 @@
 """Busca hiperparámetros con Optuna y evalúa la mejor configuración.
 
 Protocolo: Optuna busca con las 80 imágenes de ajuste (4 folds), la mejor se mide
-una vez en las 20 de validación al guardar, y al final, también una sola vez, en test.
+una vez en las 20 de validación al guardar y, al final, también una sola vez, en test.
 
-Cada busquedas_optuna/busXX_*.py define espacio(trial). 
+Cada archivo busquedas_optuna/busXX_*.py define la función espacio(trial).
 
 Uso:
     uv run python scripts/optimizar.py --listar                 # búsquedas que hay
@@ -13,9 +13,9 @@ Uso:
     uv run python scripts/optimizar.py bus50 --solo-guardar     # rehacer csv y figuras sin buscar
     uv run python scripts/optimizar.py bus50 --evaluar-test     # la mejor -> test (solo al final)
 
-PUNTOS_DE_PARTIDA (opcional) son combinaciones conocidas que Optuna prueba primero.
-Pueden ser un diccionario con los parámetros o el nombre de otra búsqueda, y en ese
-caso se coge su mejor combinación de busquedas_optuna/mejores/.
+Los puntos de partida (opcionales) son combinaciones conocidas que Optuna prueba
+primero. Pueden ser un diccionario con los parámetros o el nombre de otra búsqueda,
+y en ese caso se coge su mejor combinación de busquedas_optuna/mejores/.
 
 Salidas:
     resultados/optuna/estudios.db               todas las búsquedas (para poder reanudar)
@@ -34,6 +34,7 @@ import warnings
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+# para poder importar src/ al lanzar el script desde la raíz
 sys.path.insert(0, str(RAIZ))
 
 import optuna  # noqa: E402
@@ -44,6 +45,17 @@ DIR_BUSQUEDAS = RAIZ / "busquedas_optuna"
 
 
 def buscar_archivo(prefijo):
+    """Busca el archivo de la búsqueda que empieza por el prefijo dado.
+
+    Parámetros:
+        prefijo (str): por ejemplo "bus50".
+
+    Devuelve:
+        Path: ruta del archivo busXX_*.py.
+
+    Errores:
+        FileNotFoundError: si no hay ninguna búsqueda o hay más de una con ese prefijo.
+    """
     archivos = sorted(DIR_BUSQUEDAS.glob("bus*.py"))
     coincidencias = [p for p in archivos if p.stem == prefijo or p.stem.startswith(prefijo + "_")]
     if len(coincidencias) != 1:
@@ -53,7 +65,14 @@ def buscar_archivo(prefijo):
 
 
 def cargar_busqueda(ruta):
-    """Importa el archivo de la búsqueda (espacio y, si hay, PUNTOS_DE_PARTIDA)."""
+    """Importa el archivo de una búsqueda.
+
+    Parámetros:
+        ruta (Path): archivo busXX_*.py.
+
+    Devuelve:
+        module: el archivo importado, con su función espacio y sus puntos de partida si los tiene.
+    """
     spec = importlib.util.spec_from_file_location(ruta.stem, ruta)
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
@@ -67,6 +86,12 @@ def preparar_puntos(modulo):
 
     Cada punto puede ser un diccionario de parámetros o el nombre de otra búsqueda
     (se lee su mejor configuración). Si un punto no encaja, se avisa y se salta.
+
+    Parámetros:
+        modulo (module): archivo de la búsqueda ya importado.
+
+    Devuelve:
+        list: parejas (origen del punto, parámetros) que sí encajan.
     """
     puntos = []
     for punto in getattr(modulo, "PUNTOS_DE_PARTIDA", []):
@@ -81,6 +106,7 @@ def preparar_puntos(modulo):
         else:
             origen = "escrito a mano"
             parametros = punto
+        # se prueba el punto con un FixedTrial, que falla si algún valor no está en el espacio
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error")  # así un valor fuera de rango también da error
@@ -93,6 +119,7 @@ def preparar_puntos(modulo):
 
 
 def main():
+    """Lee los argumentos y busca, guarda o evalúa en test según lo que se pida."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("busqueda", nargs="?", help="prefijo como bus50")
     parser.add_argument("--pruebas", type=int, default=100, help="número de pruebas NUEVAS (por defecto 100)")
@@ -116,6 +143,7 @@ def main():
     ruta = buscar_archivo(args.busqueda)
     nombre = ruta.stem
 
+    # evaluación final en test, con la mejor configuración guardada
     if args.evaluar_test:
         salida, config = optimizacion.cargar_mejor(nombre)
         config["nombre"] = f"{nombre}_mejor"
@@ -146,6 +174,7 @@ def main():
               f"(validación cruzada sobre las imágenes de ajuste; ni la validación ni el test se usan)\n")
 
         def informar(estudio, prueba):
+            """Muestra por pantalla el resultado de cada prueba al terminar."""
             if prueba.state == optuna.trial.TrialState.PRUNED:
                 hechos = max(prueba.intermediate_values)
                 estado = f"podada tras {hechos} fold{'s' if hechos > 1 else ''}"

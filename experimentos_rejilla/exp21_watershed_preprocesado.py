@@ -1,6 +1,12 @@
+"""Rejilla de watershed, fase 2: preprocesado.
+
+Las dos mejores configuraciones de la fase 1 se prueban con los cuatro
+preprocesados comunes (P0 a P3).
+"""
+
 from src.preprocesado.variantes import PREPROCESADOS
 
-# Dos mejores configuraciones obtenidas en exp20
+# las dos mejores configuraciones de exp20
 CANDIDATAS = [
     {
         "umbral_cr": 160,
@@ -16,6 +22,7 @@ CANDIDATAS = [
     },
 ]
 
+# cada candidata con cada uno de los preprocesados comunes
 EXPERIMENTOS = [
     {
         "nombre": f"exp21_watershed_c{i}_{nombre_pre}",

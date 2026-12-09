@@ -1,3 +1,14 @@
+"""Rejilla de umbralización adaptativa, fase 1: canal, método, bloque y C.
+
+Se prueban media y gaussiana en Cr, b* y sus combinaciones, y niblack en las
+combinaciones. En esta fase no hay preprocesado ni postprocesado.
+
+Después de la primera ejecución ampliamos la rejilla, porque los mejores
+valores salieron en el borde (or con C = -20, and con bloque 301) y en and
+faltaba el punto intermedio entre C = -10 (bueno) y C = -20 (muy malo).
+"""
+
+# canal o combinación de canales -> modelo y sus parámetros fijos
 CANALES = {
     "Cr": ("adaptativa", {"canal": "Cr"}),
     "b": ("adaptativa", {"canal": "b"}),
@@ -8,7 +19,7 @@ METODOS = ["media", "gaussiana"]
 BLOQUES = [51, 101, 201, 301]
 CS = [-5, -10, -20]
 
-# Línea base: gris, con un bloque y una C intermedios.
+# línea base: gris, con un bloque y una C intermedios
 EXPERIMENTOS = [
     {
         "nombre": f"exp50_adapt_media_gris_b{bloque}_C-10",
@@ -19,7 +30,7 @@ EXPERIMENTOS = [
     for bloque in (101, 201)
 ]
 
-# Media y Gaussiana en Cr, b* y sus combinaciones.
+# media y gaussiana en Cr, b* y sus combinaciones
 EXPERIMENTOS += [
     {
         "nombre": f"exp50_adapt_{metodo}_{id_canal}_b{bloque}_C{C}",
@@ -33,7 +44,7 @@ EXPERIMENTOS += [
     for C in CS
 ]
 
-# Niblack en las dos combinaciones de canales.
+# niblack en las dos combinaciones de canales
 EXPERIMENTOS += [
     {
         "nombre": f"exp50_adapt_niblack_{id_canal}_b{bloque}_k{k}",
@@ -47,9 +58,7 @@ EXPERIMENTOS += [
     for k in (0.2, 0.5, 1.0)
 ]
 
-# Ampliación tras la primera ejecución: los mejores valores salieron en el borde
-# de la rejilla (OR con C = -20, AND con bloque 301), y en AND faltaba el punto
-# intermedio entre C = -10 (bueno) y C = -20 (muy malo).
+# ampliación tras la primera ejecución (ver arriba)
 AMPLIACION = (
     [("Cr_or_b", metodo, bloque, C) for metodo in METODOS for bloque in (101, 201, 301) for C in (-30, -40)]
     + [("Cr_and_b", metodo, bloque, -15) for metodo in METODOS for bloque in (201, 301, 401)]

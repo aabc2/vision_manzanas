@@ -1,7 +1,19 @@
+"""Rejilla de K-means, fase 1: características, K y regla de selección.
+
+En esta fase no hay preprocesado ni postprocesado.
+
+Después de la primera ejecución ampliamos la rejilla, solo con Cr_b porque fue
+claramente lo mejor:
+    - max_Cr y max_suma tenían el pico en K = 6, pero K = 7 no se había probado.
+    - relativa mejoraba al subir K, y su mejor margen (30) era el mayor probado.
+"""
+
+# valores que se prueban de cada parámetro
 CARACTERISTICAS = ["bgr", "lab", "ab", "Cr_b"]
 KS = [3, 4, 5, 6, 8]
 SELECCIONES = ["max_Cr", "max_suma", "max_Cr_o_max_b"]
 
+# selecciones de un solo clúster, con todas las características y varios K
 EXPERIMENTOS = [
     {
         "nombre": f"exp60_kmeans_{car}_k{k}_{sel}",
@@ -14,6 +26,7 @@ EXPERIMENTOS = [
     for sel in SELECCIONES
 ]
 
+# selección relativa, solo con las características sin brillo
 EXPERIMENTOS += [
     {
         "nombre": f"exp60_kmeans_{car}_k{k}_relativa_m{margen}",
@@ -26,9 +39,7 @@ EXPERIMENTOS += [
     for margen in (10, 20, 30)
 ]
 
-# Ampliación tras la primera ejecución (solo Cr_b, que fue claramente lo mejor):
-#   - max_Cr / max_suma tienen el pico en K = 6, pero K = 7 no se había probado.
-#   - relativa mejora al subir K y su mejor margen (30) era el mayor probado.
+# ampliación con K = 7 (ver arriba)
 EXPERIMENTOS += [
     {
         "nombre": f"exp60_kmeans_Cr_b_k7_{sel}",
@@ -38,6 +49,7 @@ EXPERIMENTOS += [
     }
     for sel in ("max_Cr", "max_suma")
 ]
+# ampliación de la selección relativa con K y márgenes más grandes
 EXPERIMENTOS += [
     {
         "nombre": f"exp60_kmeans_Cr_b_k{k}_relativa_m{margen}",

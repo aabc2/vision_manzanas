@@ -1,6 +1,13 @@
+"""Rejilla de umbral global, fase 3: postprocesado.
+
+La mejor combinación de modelo y preprocesado de la fase 2 se prueba con
+varios postprocesados.
+"""
+
 from src.preprocesado.variantes import PREPROCESADOS
 
 
+# mejor modelo y mejor preprocesado de exp11
 MEJOR_MODELO = {
     "canal": "Cr",
     "minimo": 135,
@@ -11,6 +18,7 @@ MEJOR_MODELO = {
 
 MEJOR_PRE = "P2_bilateral"
 
+# postprocesados que se prueban
 POST = {
     "ninguno": [],
     "apertura3": [("apertura", {"k": 3})],

@@ -1,19 +1,14 @@
 """Registro de los métodos de segmentación.
 
-Hay dos tipos de método:
+Aquí se juntan todos los modelos para poder usarlos solo con su nombre.
 
-1. Sin entrenamiento (umbralización, clustering, regiones...). Una función:
-       metodo(imagen_bgr, **params) -> máscara uint8 0/255 del mismo alto y ancho
-   Se registra en MODELOS.
+Hay dos tipos:
+    1. Sin entrenamiento: metodo(imagen_bgr, **params) -> máscara uint8 0/255.
+       Van en el diccionario de modelos.
+    2. Con entrenamiento: entrenar(imagenes, mascaras, **params) -> segmentador.
+       Van en el diccionario de entrenables (ahora mismo vacío).
 
-2. Con entrenamiento. Una función que aprende de las imágenes de train y
-   devuelve un segmentador ya listo:
-       entrenar(imagenes, mascaras, **params) -> segmentador
-       segmentador(imagen_bgr) -> máscara uint8 0/255
-   Se registra en ENTRENABLES. `imagenes` y `mascaras` son listas ya
-   preprocesadas (y reducidas, si el experimento usa escala < 1).
-
-
+Los nombres quedan guardados en experimentos y resultados, mejor no cambiarlos.
 """
 
 from . import adaptativa
@@ -21,8 +16,8 @@ from . import kmeans
 from . import otsu, regiones
 from . import umbral_global, watershed
 
+# nombre del método -> función que segmenta una imagen
 MODELOS = {
-
     "otsu": otsu.otsu,
     "otsu_combinado": otsu.otsu_combinado,
     "crecimiento": regiones.crecimiento,
@@ -33,18 +28,30 @@ MODELOS = {
     "watershed": watershed.watershed,
 }
 
+# nombre del método -> función que entrena y devuelve un segmentador
 ENTRENABLES = {
 }
 
 
 def preparar(nombre, params=None, imagenes_train=None, mascaras_train=None):
-    """Devuelve una función imagen_bgr -> máscara lista para usar.
+    """Devuelve una función que recibe una imagen y devuelve su máscara.
 
-    Para los métodos entrenables, entrena primero con las imágenes de train.
+    Si el método es entrenable, primero se entrena con las imágenes de train.
+
+    Parámetros:
+        nombre (str): nombre del método.
+        params (dict o None): hiperparámetros del método.
+        imagenes_train (list o None): imágenes para entrenar (solo entrenables).
+        mascaras_train (list o None): máscaras de esas imágenes.
+
+    Devuelve:
+        callable: función imagen_bgr -> máscara uint8 0/255.
     """
+    # copia para no modificar el diccionario del experimento
     params = dict(params or {})
     if nombre in MODELOS:
         funcion = MODELOS[nombre]
+        # se fijan los parámetros y solo queda pasarle la imagen
         return lambda imagen: funcion(imagen, **params)
     if nombre in ENTRENABLES:
         if not imagenes_train:
@@ -54,4 +61,5 @@ def preparar(nombre, params=None, imagenes_train=None, mascaras_train=None):
 
 
 def es_entrenable(nombre):
+    """Devuelve True si el método necesita entrenamiento."""
     return nombre in ENTRENABLES

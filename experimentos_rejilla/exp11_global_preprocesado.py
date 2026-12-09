@@ -1,6 +1,12 @@
+"""Rejilla de umbral global, fase 2: preprocesado.
+
+Las dos mejores configuraciones de la fase 1 se prueban con los cuatro
+preprocesados comunes (P0 a P3).
+"""
+
 from src.preprocesado.variantes import PREPROCESADOS
 
-# Dos mejores configuraciones obtenidas en exp10
+# las dos mejores configuraciones de exp10
 CANDIDATAS = [
     {
         "canal": "Cr",
@@ -15,6 +21,7 @@ CANDIDATAS = [
     },
 ]
 
+# cada candidata con cada uno de los preprocesados comunes
 EXPERIMENTOS = [
     {
         "nombre": f"exp11_global_c{i}_{nombre_pre}",

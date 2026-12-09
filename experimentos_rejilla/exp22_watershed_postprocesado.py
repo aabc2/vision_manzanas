@@ -1,6 +1,13 @@
+"""Rejilla de watershed, fase 3: postprocesado.
+
+La mejor combinación de modelo y preprocesado de la fase 2 se prueba con
+varios postprocesados.
+"""
+
 from src.preprocesado.variantes import PREPROCESADOS
 
 
+# mejor modelo y mejor preprocesado de exp21
 MEJOR_MODELO = {
     "umbral_cr": 160,
     "umbral_b": 160,
@@ -10,6 +17,7 @@ MEJOR_MODELO = {
 
 MEJOR_PRE = "P0_sin"
 
+# postprocesados que se prueban
 POST = {
     "ninguno": [],
     "cierre3": [("cierre", {"k": 3})],

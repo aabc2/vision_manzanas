@@ -1,6 +1,14 @@
+"""Rejilla de crecimiento de regiones, fase 1: criterio de color, tolerancia y geometría.
+
+También se prueba cambiar las semillas de Otsu por las de percentil. En esta
+fase no hay preprocesado ni postprocesado.
+"""
+
+# sin criterio geométrico, con el círculo mínimo y con el círculo un 15 % más grande
 GEOMETRIA = {"sin_geo": {"geometrico": False}, "geo100": {"geometrico": True, "factor": 1.0},
              "geo115": {"geometrico": True, "factor": 1.15}}
 
+# referencia: solo las semillas, para ver cuánto aporta crecer
 EXPERIMENTOS = [
     {
         "nombre": "exp40_reg_solo_semillas",
@@ -10,6 +18,7 @@ EXPERIMENTOS = [
     }
 ]
 
+# criterio de color H con varias tolerancias, con y sin criterio geométrico
 EXPERIMENTOS += [
     {
         "nombre": f"exp40_reg_H_t{tol}_{id_geo}",
@@ -21,6 +30,7 @@ EXPERIMENTOS += [
     for id_geo, geo in GEOMETRIA.items()
 ]
 
+# criterios de color ab y Crb
 EXPERIMENTOS += [
     {
         "nombre": f"exp40_reg_{color}_t{tol}_geo100",
@@ -32,6 +42,7 @@ EXPERIMENTOS += [
     for tol in (6, 10, 15)
 ]
 
+# semillas por percentil en vez de Otsu
 EXPERIMENTOS += [
     {
         "nombre": f"exp40_reg_H_t3_geo100_semillas_p{p}",
